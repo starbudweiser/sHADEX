@@ -95,8 +95,9 @@ function reglagesVue(s, id = prefs.sel) {
     };
     n.append(r);
   });
-  const acts = el(`<div class="actions"><button class="b">${L("defaut")}</button><button class="b">${L("rejouer")}</button><button class="b pri">${L("utiliser")}</button></div>`);
-  const [d, j, u] = acts.children;
+  const acts = el(`<div class="actions"><button class="b">${L("defaut")}</button><button class="b">${L("rejouer")}</button><button class="b pri">${L("utiliser")}</button><button class="b">${L("exporter")}</button></div>`);
+  const [d, j, u, x] = acts.children;
+  x.onclick = () => exporter(f);
   d.onclick = () => { reglages[f.id] = reglagesParDefaut(f); s.moteur.regler(f.id, reglages[f.id]); garderEffet(f.id); n.replaceWith(reglagesVue(s, id)); };
   j.onclick = () => demontrer(s, f.id);
   u.onclick = () => utiliser(f);
@@ -285,6 +286,70 @@ function utiliser(f, libre) {
   };
   if (!dlg.open) dlg.showModal();
   if (sel.value === "+") sel.selectedIndex = -1;
+}
+
+/* ---------- export du code : pour une IA externe ou n'importe quel éditeur ---------- */
+const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((r) => r.text());
+async function codeExport(f, format) {
+  const module = (await lire(`../effets/${f.id}/effet.js`)).replace(/^  textes: \{[\s\S]*?^  \},?\n/m, "");
+  const gl = module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
+  const valeurs = JSON.stringify(reglages[f.id], null, 2);
+  const source = brut.find((x) => x.id === f.id);
+  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}`;
+  const usage = `<!-- ===== exemple.html (à servir en local, les modules ne se chargent pas en file://) ===== -->
+<!doctype html>
+<meta charset="utf-8">
+<style>
+:root{--bg:#131316;--surface:#1c1c1f;--surface-raised:#232327;--control:#2c2c31;--control-strong:#404046;--border:#303035;--border-strong:#404046;--text:#e4dccb;--text-strong:#f3ead8;--text-muted:#a29c90;--accent-fill:#0369a1;--action:#fbbf24;--success:#30d158}
+body{margin:0;height:100vh;background:var(--bg);color:var(--text);font:14px system-ui}
+.vg{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vg img{display:block;width:100%;height:100%;object-fit:cover}
+${source.vue?.css ?? ""}
+</style>
+<div class="vg vg-${f.id} grande" id="scene">${source.vue?.html ?? "<!-- vos éléments, avec les attributs data-fx-* visés par l'effet -->"}</div>
+<script type="module">
+import { effet } from "./effets/${f.id}/effet.js";
+const reglages = ${valeurs};
+effet.monter(document.getElementById("scene"), reglages, {
+  mouvementReduit: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  theme: () => "sombre",
+  compter: () => {},
+});
+</${"script"}>`;
+  // les illustrations de sHADEX ne suivent pas le code : à remplacer par vos images
+  const page = usage.replace(/\.\.\/labo\/illustrations\/\w+\.jpg/g, "votre-image.jpg");
+  if (format === "code") return `${fichiers}\n${page}\n`;
+  return `${L("consigne", f.nom)}
+${f.role}
+${L("reglagesDe")} : ${JSON.stringify(reglages[f.id])}
+${L("mouvement")} : ${f.mouvementReduit}
+SwiftUI / Metal : ${f.swift?.piste ?? ""}
+
+${fichiers}
+${page}
+`;
+}
+
+function exporter(f) {
+  dlg.innerHTML = `<h3>${L("exporter")} · ${esc(f.nom)}</h3>
+<label>${L("format")}<select data-u="format"><option value="ia">${L("pourIA")}</option><option value="code">${L("pourEditeur")}</option></select></label>
+<textarea data-u="texte" readonly rows="14" spellcheck="false" style="font:11px/1.5 var(--font-mono);white-space:pre"></textarea>
+<div class="acts"><button class="b" data-u="fermer">${L("fermer")}</button><button class="b pri" data-u="copier">${L("copierTout")}</button></div>`;
+  const u = (k) => $(`[data-u="${k}"]`, dlg);
+  const composer = async () => {
+    u("texte").value = await codeExport(f, u("format").value);
+    u("copier").textContent = L("copierTout");
+  };
+  u("format").onchange = composer;
+  u("fermer").onclick = () => dlg.close();
+  u("copier").onclick = async () => {
+    const texte = u("texte").value;
+    if (natif) await appel("copier", { texte });
+    else await navigator.clipboard.writeText(texte).catch(() => u("texte").select());
+    u("copier").textContent = L("copiee");
+  };
+  composer();
+  if (!dlg.open) dlg.showModal();
 }
 
 /* ---------- feuille des réglages ---------- */
