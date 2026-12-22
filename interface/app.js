@@ -2,6 +2,7 @@
 import { chargerCatalogue } from "../effets/catalogue.js";
 import { creerMoteur, reglagesParDefaut } from "../labo/moteur.js";
 import { creerVignette } from "../labo/vignettes.js";
+import { icone } from "./icones.js";
 import { L, LANGUES, choisirLangue, famille } from "./i18n.js";
 
 const natif = window.webkit?.messageHandlers?.shadex;
@@ -64,7 +65,8 @@ function liste(surChoix) {
   const n = el(`<div class="liste"></div>`);
   const clair = document.documentElement.dataset.theme === "light";
   cat.forEach((f) => {
-    const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}"><i class="pastille"></i>${esc(f.nom)}<span class="tag">${clair && !f.themes.includes("clair") ? L("sombreSeul") : f.statut ? L("valide") : ""}</span></button>`);
+    const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : f.statut ? L("valide") : ""}">${clair && !f.themes.includes("clair") ? "☾" : f.statut ? "✓" : ""}</span></button>`);
+    b.title = f.nom;
     b.onclick = () => surChoix(f.id);
     n.append(b);
   });
@@ -157,7 +159,7 @@ const VUES = {
     fen.append(t, corps);
     const grille = $(".grille", corps);
     cat.forEach((f) => {
-      const v = el(`<div class="vig ${etat.fiche && f.id === prefs.sel ? "on" : ""}" tabindex="0"><div class="scene"><div class="hote"></div></div><div class="txt"><b>${esc(f.nom)}</b><span>${esc(f.resume)}</span></div></div>`);
+      const v = el(`<div class="vig ${etat.fiche && f.id === prefs.sel ? "on" : ""}" tabindex="0"><div class="scene"><div class="hote"></div></div><div class="txt" style="--pt:${PT[f.famille]}"><b>${icone(f.id)}${esc(f.nom)}</b><span>${esc(f.resume)}</span></div></div>`);
       grille.append(v);
       const g = creerVignette($(".hote", v), f, reglages[f.id], mots());
       vivants.push(g.moteur);

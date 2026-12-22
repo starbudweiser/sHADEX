@@ -193,3 +193,20 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 .fen[data-d="mat"] .atelier~.echange{left:calc(14px + 228px + var(--gap));right:calc(14px + 270px + var(--gap));bottom:70px}
 .version{color:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums;margin-left:-2px;align-self:center;position:relative;top:2px}
 @media (max-width:1040px){.fen[data-d="mat"] .atelier~.echange{left:212px;right:252px}}
+/* liste des effets : une seule ligne par effet, marque discrète à droite (✓ validé, ☾ sombre) */
+.fen[data-d="mat"] .atelier{grid-template-columns:272px minmax(0,1fr) 270px}
+.fen[data-d="mat"] .liste button{grid-template-columns:9px minmax(0,1fr) auto;column-gap:7px;padding:6px 6px;hyphens:manual;overflow-wrap:normal;font-size:12.5px}
+.liste .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.liste .tag{grid-column:3;margin:0}
+.fen[data-d="mat"] .gauche{padding:12px 8px}
+.fen[data-d="mat"] .atelier~.echange{left:calc(14px + 272px + var(--gap))}
+@media (max-width:1040px){.fen[data-d="mat"] .atelier{grid-template-columns:236px minmax(0,1fr) 230px!important}.fen[data-d="mat"] .atelier~.echange{left:258px;right:252px}.fen[data-d="mat"] .liste button{font-size:11.5px}}
+/* icônes d'effet, teintées par famille (assombries en sable pour le contraste) */
+.ico{width:16px;height:16px;flex:none;color:var(--pt);align-self:center}
+[data-theme="light"] .ico{color:color-mix(in srgb,var(--pt) 45%,#2b2619)}
+.fen[data-d="mat"] .liste button{grid-template-columns:16px minmax(0,1fr) auto}
+.vig .txt b{display:flex;align-items:center;gap:7px}.vig .txt b .ico{width:17px;height:17px}
+/* liste plus lisible : 14 px, colonne élargie d'autant */
+.fen[data-d="mat"] .atelier{grid-template-columns:300px minmax(0,1fr) 270px}
+.fen[data-d="mat"] .liste button{font-size:14px}.liste .ico{width:17px;height:17px}
+.fen[data-d="mat"] .atelier~.echange{left:calc(14px + 300px + var(--gap))}
+@media (max-width:1040px){.fen[data-d="mat"] .atelier{grid-template-columns:262px minmax(0,1fr) 230px!important}.fen[data-d="mat"] .atelier~.echange{left:284px}.fen[data-d="mat"] .liste button{font-size:12.5px}}
