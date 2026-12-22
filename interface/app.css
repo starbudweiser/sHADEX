@@ -210,6 +210,7 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 .fen[data-d="mat"] .liste button{font-size:14px}.liste .ico{width:17px;height:17px}
 .fen[data-d="mat"] .atelier~.echange{left:calc(14px + 300px + var(--gap))}
 @media (max-width:1040px){.fen[data-d="mat"] .atelier{grid-template-columns:262px minmax(0,1fr) 230px!important}.fen[data-d="mat"] .atelier~.echange{left:284px}.fen[data-d="mat"] .liste button{font-size:12.5px}}
-/* colonne des réglages (et fiche) : l'accent bleu devient orange sable */
-.fen .droite,.fen .monte>.pan{--accent-fill:#e8a96a;--on-accent-fill:#2b2619;--accent:#e8a96a;--focus-ring:#e8a96a}
-[data-theme="light"] .fen .droite,[data-theme="light"] .fen .monte>.pan{--accent-fill:#9a5518;--on-accent-fill:#fff7ea;--accent:#9a5518;--focus-ring:#9a5518}
+/* sélection de la liste des effets : orange sable (survol en plus léger) */
+.fen[data-d="mat"] .liste button:hover{background:color-mix(in srgb,#e8a96a 14%,var(--surface))}
+.fen[data-d="mat"] .liste button.on{background:color-mix(in srgb,#e8a96a 34%,var(--surface))}
+[data-theme="light"] .fen[data-d="mat"] .liste button.on{background:color-mix(in srgb,#e8a96a 55%,var(--surface))}
