@@ -30,7 +30,6 @@ export const IDS = [
   "bouton-aimante",
   "parallaxe-entete",
   "ombres-douces",
-  "sphere-chrome",
   "sol-miroir",
   "caustiques",
   "occlusion-contact",
