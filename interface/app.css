@@ -210,7 +210,7 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 .fen[data-d="mat"] .liste button{font-size:14px}.liste .ico{width:17px;height:17px}
 .fen[data-d="mat"] .atelier~.echange{left:calc(14px + 300px + var(--gap))}
 @media (max-width:1040px){.fen[data-d="mat"] .atelier{grid-template-columns:262px minmax(0,1fr) 230px!important}.fen[data-d="mat"] .atelier~.echange{left:284px}.fen[data-d="mat"] .liste button{font-size:12.5px}}
-/* sélection de la liste des effets : orange sable (survol en plus léger) */
-.fen[data-d="mat"] .liste button:hover{background:color-mix(in srgb,#e8a96a 14%,var(--surface))}
-.fen[data-d="mat"] .liste button.on{background:color-mix(in srgb,#e8a96a 34%,var(--surface))}
-[data-theme="light"] .fen[data-d="mat"] .liste button.on{background:color-mix(in srgb,#e8a96a 55%,var(--surface))}
+/* sélection de la liste des effets : l'orange du « m » de mORTEX, texte et icône sombres dessus */
+.fen[data-d="mat"] .liste button:hover{background:color-mix(in srgb,#f59e0b 16%,var(--surface))}
+.fen[data-d="mat"] .liste button.on,.fen[data-d="mat"] .liste button.on:hover{background:#f59e0b;color:#1a1a1a}
+.fen[data-d="mat"] .liste button.on .ico,.fen[data-d="mat"] .liste button.on .tag{color:#1a1a1a}
