@@ -62,6 +62,50 @@ export const scene = {"version":1,"zones":[
   {"type":"liquide","points":[[0.3672,0.6469],[0.3906,0.6562],[0.4395,0.6687],[0.4883,0.6875],[0.5371,0.7],[0.5762,0.7109],[0.6006,0.7156],[0.625,0.6844],[0.6543,0.6703],[0.6758,0.6531],[0.6738,0.6875],[0.665,0.7406],[0.6484,0.7937],[0.624,0.8469],[0.5859,0.8922],[0.5518,0.9187],[0.5078,0.9219],[0.4844,0.9125],[0.4453,0.8688],[0.4121,0.8234],[0.3887,0.7688],[0.373,0.7125]],"adouci":0.014}
 ]};
 
+function boucle(racine, reglages, ctx) {
+  const hote = racine.matches("[data-fx-photo]") ? racine : racine.querySelector("[data-fx-photo]");
+  if (!hote) return { regler() {}, rejouer() {}, detruire() {} };
+  const video = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true });
+  video.setAttribute("aria-hidden", "true");
+  video.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit";
+  if (getComputedStyle(hote).position === "static") hote.style.position = "relative";
+  hote.append(video);
+  const vignette = racine.classList.contains("vg") && !racine.classList.contains("grande");
+  let r = { ...reglages }, survol = false, visible = false, adresse = null, fini = false;
+  const jouer = () => {
+    video.playbackRate = Math.min(2, Math.max(0.5, r.vitesse ?? 1));
+    const oui = r.anime !== false && visible && !document.hidden && !ctx.mouvementReduit() && !racine.closest("[data-fx-reduit]") && (!vignette || survol);
+    if (oui) video.play().catch(() => {});
+    else video.pause();
+  };
+  // chargée en mémoire : WebKit ne lit pas une vidéo servie par un schéma maison
+  fetch(new URL("../../labo/illustrations/vin-boucle.mp4", import.meta.url)).then((x) => x.blob()).then((b) => {
+    if (fini) return;
+    video.src = adresse = URL.createObjectURL(new Blob([b], { type: "video/mp4" }));
+    jouer();
+  }).catch(() => video.remove()); // la photo reste affichée
+  const entrer = () => { survol = true; jouer(); }, sortir = () => { survol = false; jouer(); };
+  racine.addEventListener("pointerenter", entrer);
+  racine.addEventListener("pointerleave", sortir);
+  document.addEventListener("visibilitychange", jouer);
+  const vue = new IntersectionObserver((l) => { visible = l.at(-1).isIntersecting; jouer(); });
+  vue.observe(hote);
+  return {
+    regler(n) { r = { ...r, ...n }; jouer(); },
+    rejouer() { video.currentTime = 0; jouer(); },
+    etat: () => ({ actif: true, alertes: [] }),
+    detruire() {
+      fini = true;
+      vue.disconnect();
+      racine.removeEventListener("pointerenter", entrer);
+      racine.removeEventListener("pointerleave", sortir);
+      document.removeEventListener("visibilitychange", jouer);
+      video.remove();
+      if (adresse) URL.revokeObjectURL(adresse);
+    },
+  };
+}
+
 export const effet = {
   id: "vin-verse",
   version: 1,
@@ -93,7 +137,10 @@ export const effet = {
   vue: { ...vuePhoto("vin-verse", "vin.jpg") },
   exemples: [{ nom: "Vin servi dans un verre", image: "vin.jpg", scene }],
 
-  monter: (racine, reglages, ctx) =>
+  // sur la photo d'exemple, une boucle vidéo générée (verre plein, jet réel) ; le shader sert aux autres images
+  monter: (racine, reglages, ctx) => (reglages.image ? effet.shader(racine, reglages, ctx) : boucle(racine, reglages, ctx)),
+
+  shader: (racine, reglages, ctx) =>
     monterPhoto(racine, reglages, ctx, {
       id: "vin-verse",
       fragment: FRAGMENT,

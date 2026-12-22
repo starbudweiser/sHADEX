@@ -237,12 +237,29 @@ function fondDe(image, scene, spec, l, h) {
         dst[j * saut + i * pas] = e;
       }
     };
-    for (const v of canaux) {
+    const morceaux = canaux.map(() => new Float32Array(L * H)), clair = new Float32Array(L * H);
+    canaux.forEach((v, k) => {
       const w = new Float32Array(L * H);
       for (let j = 0; j < H; j++) w.set(v.subarray((j + y0) * l + x0, (j + y0) * l + x1), j * L);
+      morceaux[k].set(w);
       for (const f of [Math.min, Math.max]) { extreme(w, t, f, 1, L, H, L); extreme(t, w, f, L, H, L, 1); }
-      for (let j = 0; j < H; j++) v.set(w.subarray(j * L, (j + 1) * L), (j + y0) * l + x0);
+      for (let i = 0; i < w.length; i++) clair[i] += (morceaux[k][i] - w[i]) * [0.299, 0.587, 0.114][k];
+    });
+    // les filets clairs sont effacés et rebouchés avec la matière voisine ; tout le reste garde les pixels de la photo
+    const m = clair.map((e) => { const q = Math.min(1, Math.max(0, (e - 0.045) / 0.05)); return q * q * (3 - 2 * q); });
+    const grossir = Math.max(1, Math.round(0.0025 * l));
+    const large = new Float32Array(m.length);
+    for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
+      let e = 0;
+      for (let b = -grossir; b <= grossir; b++) for (let a = -grossir; a <= grossir; a++) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < L && Y < H) e = Math.max(e, m[Y * L + X]); }
+      large[y * L + x] = e;
     }
+    flouter(large, L, H, 0.002 * l);
+    const libre = large.map((q) => (1 - q) ** 2 + 1e-4), poids = flouter(libre.slice(), L, H, 0.006 * l);
+    canaux.forEach((v, k) => {
+      const s = flouter(morceaux[k].map((q, i) => q * libre[i]), L, H, 0.006 * l);
+      for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) { const i = y * L + x; v[(y + y0) * l + x + x0] += (s[i] / poids[i] - morceaux[k][i]) * large[i]; }
+    });
     return empaqueter(canaux, l, h);
   }
   const sortie = canaux.map((v) => v.slice());
@@ -349,7 +366,7 @@ export function monterPhoto(racine, reglages, ctx, def) {
     if (!img.complete || !img.naturalWidth || !ajuster()) return false;
     if (!calques) preparer();
     const e = force * force * (3 - 2 * force);
-    const ok = dessiner(toile, def.fragment, { uPhoto: source, ...calques, uT: temps, uA: e, ...def.uniformes(r, scene) });
+    const ok = dessiner(toile, def.fragment, { uPhoto: source, ...calques, uT: temps, uA: e, ...def.uniformes(r, scene, temps) });
     if (ok) toile.style.visibility = "";
     return ok;
   };

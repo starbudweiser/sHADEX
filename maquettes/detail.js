@@ -19,6 +19,8 @@ const ECRANS = {
   "Fiche": { vue: "B", faire: (s) => s.d.querySelectorAll(".vig")[3].click() },
   "Fenêtre réduite": { taille: [900, 560] },
   "Utiliser dans…": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Utiliser dans…").click() },
+  "Photos": { faire: (s) => [...s.d.querySelectorAll(".liste button")].find((b) => b.textContent.includes("Lac")).click() },
+  "Ma photo…": { faire: async (s) => { [...s.d.querySelectorAll(".liste button")].find((b) => b.textContent.includes("Lac")).click(); await new Promise((r) => setTimeout(r, 300)); [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Ma photo…").click(); } },
   "Exporter le code": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Exporter le code").click() },
   "Agent au travail": { faire: (s) => agent(s, { phase: "attente", etape: "Read Confirmation.tsx" }) },
   "Accord": { faire: (s) => agent(s, { phase: "accord", fichiers: [{ chemin: "src/fx/flou.css", nouveau: true }, { chemin: "src/Confirmation.tsx", plus: 6, moins: 0 }] }) },

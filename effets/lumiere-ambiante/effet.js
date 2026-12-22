@@ -7,10 +7,17 @@ import { GLSL, monterPhoto, vuePhoto } from "../../labo/photo.js";
 /* uM1 : r = fenêtre, g = endroits où tombe la lumière, b = feuillage. uM2 : r = source de flamme, g = halo, b = halo lointain */
 const FRAGMENT = `${GLSL}
 uniform float uI;uniform float uO;uniform float uD;uniform float uJ;uniform float uF;
-/* ombre de feuillage floue : taches qui se balancent sur place, sans défiler */
-float feuilles(vec2 q){vec2 s=vec2(sin(uT*.55)+.5*sin(uT*.93+1.),.6*sin(uT*.71+2.))*.010;
- float a=bruit((q+s)*vec2(9.,7.)).x,b=bruit((q+s*1.6)*vec2(19.,15.)+vec2(4.,uT*.05)).x,g=bruit(q*3.1+vec2(uT*.03,8.)).x;
- return smoothstep(-.45,.65,a+.5*b)*(.6+.4*g);}
+/* ombre de feuillage : des feuilles ovales, floues, groupées en rameaux. Le vent les balance ensemble, chacune frémit un peu. */
+float rameau(vec2 q,float ech,float flou){vec2 p=q*ech,i=floor(p);float o=1.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 k=i+vec2(float(x),float(y)),h=h22(k);
+  float ph=h.x*6.28,a=ph+.28*sin(uT*(1.1+.7*h.y)+ph);vec2 e=p-k-.5-.42*(h*2.-1.)-.09*vec2(sin(uT*1.3+ph),cos(uT*.9+ph));
+  e=mat2(cos(a),sin(a),-sin(a),cos(a))*e/vec2(.62,.27+.12*h.y);
+  o*=1.-(.55+.35*h.y)*(1.-smoothstep(1.-flou,1.+flou,length(e)));}
+ return 1.-o;}
+float feuilles(vec2 q){float v=.65+.35*sin(uT*.31);
+ vec2 s=vec2(sin(uT*.85)+.45*sin(uT*1.6+1.),.5*sin(uT*1.1+2.))*.013*v;q=mat2(.86,.51,-.51,.86)*q;
+ float touffe=smoothstep(-.35,.45,bruit(q*3.3+s*2.+vec2(uT*.02,8.)).x);
+ return touffe*(.62*rameau(q+s,12.,.75)+.5*rameau(q+s*1.7+3.7,19.,.6));}
 float poussiere(vec2 q,float ech,float z){q=q*ech+vec2(uT*.035+.25*sin(uT*.11+z),uT*.028)*z;vec2 i=floor(q),h=h22(i+z*13.);
  if(h.x>.22)return 0.;vec2 c=.5+.3*vec2(sin(uT*.23+h.y*40.),cos(uT*.19+h.x*60.));
  float r=(.7+.7*h.y)*U*ech;float d=length(q-i-c)/r;
@@ -18,15 +25,15 @@ float poussiere(vec2 q,float ech,float z){q=q*ech+vec2(uT*.035+.25*sin(uT*.11+z)
 void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 base=texture2D(uPhoto,uv).rgb;
  if(uA<=0.){gl_FragColor=vec4(base,1.);return;}
  float asp=uR.x/uR.y;vec2 q=uv*vec2(1.,1./asp);vec3 m=texture2D(uM1,uv).rgb,l=texture2D(uM2,uv).rgb;vec3 c=base;
- if(m.b>.004){vec3 a=bruit(q*22.+vec2(uT*.35,uT*.2)),b=bruit(q*55.+vec2(-uT*.5,uT*.6));float vent=.65+.35*sin(uT*.42+q.x*5.);
-  vec2 d=vec2(a.x*1.7+b.x*.8,(a.y*.25+b.x*.5)*asp)*vent*U*uI*uA*m.b;d*=smoothstep(0.,.3,texture2D(uM1,uv+d).b);c=mix(base,lire(uv+d),smoothstep(0.,.25,m.b));}
+ if(m.b>.004){vec3 a=bruit(q*22.+vec2(uT*.8,uT*.45)),b=bruit(q*55.+vec2(-uT*1.1,uT*1.2));float vent=.65+.35*sin(uT*.42+q.x*5.);
+  vec2 d=vec2(a.x*4.2+b.x*1.8,(a.y*.6+b.x*1.2)*asp)*vent*U*uI*uA*m.b;d*=smoothstep(0.,.3,texture2D(uM1,uv+d).b);c=mix(base,lire(uv+d),smoothstep(0.,.25,m.b));}
  vec3 lin=c*c*(.3+.7*c); /* proche de la lumière linéaire */
  vec3 g=vec3(1.);
  /* nuages : une seule respiration pour toute la pièce, un peu en retard loin de la fenêtre */
- float t=uT-uv.x*.9;float nu=bruit(vec2(t*.21,2.)).x+.45*bruit(vec2(t*.47,6.)).x;
+ float t=uT-uv.x*.9;float nu=bruit(vec2(t*.34,2.)).x+.45*bruit(vec2(t*.8,6.)).x;
  float jour=uI*uA*uJ;
- g*=1.+nu*jour*(.13+.07*m.r)*mix(vec3(1.05,1.,.9),vec3(1.),m.r*.5);
- g*=1.-(feuilles(q)-.45)*m.g*.17*uO*uA*uJ*(1.+.7*nu);
+ g*=1.+nu*jour*(.36+.10*m.r)*mix(vec3(1.05,1.,.9),vec3(1.),m.r*.5);
+ g*=1.-(feuilles(q)-.22)*m.g*.62*uO*uA*uJ*(1.+.7*nu);
  /* lampes : filament ou flamme, irrégulier mais sans à-coup */
  float fl=.55*bruit(vec2(uT*1.7,11.)).x+.3*bruit(vec2(uT*4.1,17.)).x+.35*bruit(vec2(uT*.5,23.)).x;
  float f=uF*uI*uA*fl;

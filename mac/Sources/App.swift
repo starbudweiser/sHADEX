@@ -12,7 +12,7 @@ final class Fichiers: NSObject, WKURLSchemeHandler {
         guard fichier.path.hasPrefix(racine.path + "/"), let d = try? Data(contentsOf: fichier) else {
             return t.didFailWithError(URLError(.fileDoesNotExist))
         }
-        let type = ["html": "text/html", "js": "text/javascript", "css": "text/css", "ttf": "font/ttf", "svg": "image/svg+xml", "jpg": "image/jpeg"][fichier.pathExtension] ?? "application/octet-stream"
+        let type = ["html": "text/html", "js": "text/javascript", "css": "text/css", "ttf": "font/ttf", "svg": "image/svg+xml", "jpg": "image/jpeg", "mp4": "video/mp4"][fichier.pathExtension] ?? "application/octet-stream"
         t.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type + "; charset=utf-8", "Content-Length": "\(d.count)"])!)
         t.didReceive(d)
         t.didFinish()

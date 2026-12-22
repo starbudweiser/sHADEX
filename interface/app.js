@@ -23,7 +23,7 @@ const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error
   .sort((a, b) => rang(a) - rang(b)); // interface, puis Photos, puis Laboratoire
 const TEXTES = await import("../effets/textes.js").then((m) => m.TEXTES).catch(() => ({}));
 let natifEtat = (await appel("etat")) ?? {};
-const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
+const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, grainUI: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
 if (!LANGUES.includes(prefs.langue)) prefs.langue = "en";
 
 const reglages = Object.fromEntries(brut.map((f) => [f.id, { ...reglagesParDefaut(f), ...natifEtat.effets?.[f.id] }]));
@@ -40,9 +40,23 @@ function traduire() {
   });
 }
 const fx = (id = prefs.sel) => cat.find((f) => f.id === id) ?? cat[0];
-const garder = (k, v) => { prefs[k] = v; appel("pref", { cle: k, valeur: v }); };
+const garder = (k, v) => { prefs[k] = v; appel("pref", { cle: k, valeur: v }); if (k === "grainUI") grainer(); };
 let attente = {};
+/* le grain mat de sHADEX sur sHADEX : une couche au-dessus de la fenêtre, réglée comme l'effet */
+let grain = null;
+function grainer() {
+  grain?.instance.detruire();
+  grain?.hote.remove();
+  grain = null;
+  if (!prefs.grainUI) return;
+  const hote = el(`<div aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:40"><div data-fx-surface style="position:absolute;inset:0"></div></div>`);
+  document.body.append(hote);
+  const theme = () => (document.documentElement.dataset.theme === "light" ? "clair" : "sombre");
+  grain = { hote, instance: fx("grain-mat").monter(hote, reglages["grain-mat"], { theme, compter() {}, mouvementReduit: () => false }) };
+}
+new MutationObserver(() => grain?.instance.regler({})).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 function garderEffet(id) {
+  if (id === "grain-mat") grain?.instance.regler(reglages[id]);
   clearTimeout(attente[id]);
   attente[id] = setTimeout(() => appel("effet", { id, valeurs: reglages[id] }), 250);
 }
@@ -440,6 +454,7 @@ ${ligne(L("police"), "", inter("police"))}
 ${ligne(L("logo"), "", inter("logo"))}
 ${ligne(L("cascadeUI"), "", inter("cascadeUI"))}
 ${ligne(L("flouDialogue"), "", inter("flouDialogue"))}
+${ligne(L("grainUI"), "", inter("grainUI"))}
 ${ligne(L("arriveeFiche"), "", select("arrivee", [["rebond", L("profondeur")], ["simple", L("glissement")], ["sans", L("sansAnim")]]))}
 ${ligne(L("tailleTexte"), "", select("texte", [100, 115, 130, 150].map((v) => [v, `${v} %`])))}
 ${ligne(L("tailleUI"), "⌥+ / ⌥− / ⌥0", select("zoom", [90, 100, 110, 125, 150].map((v) => [v, `${v} %`])))}</div>
@@ -554,3 +569,4 @@ systemeClair.addEventListener("change", () => prefs.theme === "auto" && rendre()
 rendre();
 setTimeout(jouerLogo, 700);
 appel("catalogue", { effets: brut.map(({ monter, vue, textes, icone: _i, ...f }) => ({ ...f, defauts: reglagesParDefaut(f) })) });
+grainer();

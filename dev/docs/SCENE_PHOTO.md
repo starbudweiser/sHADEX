@@ -50,7 +50,7 @@ Coordonnées de 0 à 1, origine en haut à gauche : `x = pixel / largeur`, `y = 
 
 - `eau`, `filet`, `surface`, `feuillage`, `reflet` : 2 px au plus pour une image de 1024 px de large. En cas de doute, rester **à l'intérieur** : un liseré immobile de 2 px ne se voit pas, un morceau de berge qui ondule se voit tout de suite.
 - `liquide` : rentrer de 8 à 12 px par rapport à la paroi. Le verre et ses reflets de bord doivent rester dehors.
-- `caustique` : 10 px de marge autour des filets de lumière, sans mordre sur l'objet qui les projette.
+- `caustique` : 10 px de marge autour des filets de lumière, sans mordre sur l'objet qui les projette. Si une limite nette entre ombre et soleil traverse la zone, la couvrir d'un `cache` fin (5 px de part et d'autre) : les filets y restent accrochés et la limite ne bave pas.
 - `fenetre`, `lumiere`, `flamme` : 10 à 20 px suffisent, les bords sont très fondus.
 - Un point à chaque changement de direction : 30 à 45 points pour une berge découpée, 20 à 40 pour un filet, 4 pour un carreau.
 - Zone coupée par le cadre : poser les points exactement sur 0 ou 1. L'effet continue alors jusqu'au bord.
