@@ -69,7 +69,7 @@ func servirMCP() {
         let p = j["params"] as? [String: Any] ?? [:]
         switch methode {
         case "initialize":
-            repondre(id, "result", ["protocolVersion": p["protocolVersion"] as? String ?? "2025-06-18", "capabilities": ["tools": [String: Any]()], "serverInfo": ["name": "shadex", "version": "1.0.0"]] as [String: Any])
+            repondre(id, "result", ["protocolVersion": p["protocolVersion"] as? String ?? "2025-06-18", "capabilities": ["tools": [String: Any]()], "serverInfo": ["name": "shadex", "version": "1.0.1"]] as [String: Any])
         case "ping": repondre(id, "result", [String: Any]())
         case "tools/list": repondre(id, "result", ["tools": outils])
         case "tools/call":
