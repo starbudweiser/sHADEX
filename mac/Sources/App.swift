@@ -176,9 +176,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         guard id.range(of: "^[a-z0-9-]+$", options: .regularExpression) != nil else { return "" }
         let web = Bundle.main.resourceURL!.appendingPathComponent("web")
         let code = (try? String(contentsOf: web.appendingPathComponent("effets/\(id)/effet.js"), encoding: .utf8)) ?? ""
-        // le moteur de shader partagé accompagne les effets qui s'en servent
-        guard code.contains("labo/gl.js"), let gl = try? String(contentsOf: web.appendingPathComponent("labo/gl.js"), encoding: .utf8) else { return code }
-        return code + "\n\n// ----- labo/gl.js -----\n" + gl
+        // les modules partagés accompagnent les effets qui s'en servent
+        let partages = (code.contains("labo/photo.js") ? ["labo/photo.js", "labo/gl.js"] : code.contains("labo/gl.js") ? ["labo/gl.js"] : [])
+        return partages.reduce(code) { texte, chemin in
+            guard let module = try? String(contentsOf: web.appendingPathComponent(chemin), encoding: .utf8) else { return texte }
+            return texte + "\n\n// ----- \(chemin) -----\n" + module
+        }
     }
 
     // MARK: outils (CLI et MCP)

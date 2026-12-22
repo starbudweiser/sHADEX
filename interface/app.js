@@ -304,10 +304,11 @@ function utiliser(f, libre) {
 const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((r) => r.text());
 async function codeExport(f, format) {
   const module = (await lire(`../effets/${f.id}/effet.js`)).replace(/^\/\*\*[\s\S]*?\*\/\n/, "").replace(/^  textes: \{[\s\S]*?^  \},?\n/m, "");
-  const gl = module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
+  const photo = module.includes("labo/photo.js") ? await lire("../labo/photo.js") : "";
+  const gl = photo || module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
   const valeurs = JSON.stringify(reglages[f.id], null, 2);
   const source = brut.find((x) => x.id === f.id);
-  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}`;
+  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}`;
   const usage = `<!-- ===== exemple.html (à servir en local, les modules ne se chargent pas en file://) ===== -->
 <!doctype html>
 <meta charset="utf-8">
