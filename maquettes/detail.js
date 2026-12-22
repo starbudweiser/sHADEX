@@ -19,6 +19,7 @@ const ECRANS = {
   "Fiche": { vue: "B", faire: (s) => s.d.querySelectorAll(".vig")[3].click() },
   "Fenêtre réduite": { taille: [900, 560] },
   "Utiliser dans…": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Utiliser dans…").click() },
+  "Exporter le code": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Exporter le code").click() },
   "Agent au travail": { faire: (s) => agent(s, { phase: "attente", etape: "Read Confirmation.tsx" }) },
   "Accord": { faire: (s) => agent(s, { phase: "accord", fichiers: [{ chemin: "src/fx/flou.css", nouveau: true }, { chemin: "src/Confirmation.tsx", plus: 6, moins: 0 }] }) },
   "Erreur": { faire: (s) => agent(s, { phase: "sansAgent" }) },
