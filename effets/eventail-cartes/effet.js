@@ -5,8 +5,8 @@
  */
 
 const CSS = `
-.fx-eventail [data-fx-carte]{position:relative;perspective:900px;transform-style:preserve-3d;cursor:pointer}
-.fx-eventail [data-fx-feuille]{position:absolute;transform-origin:50% 135%;transition:transform var(--fx-ev-d,.48s) cubic-bezier(.25,1.15,.35,1) var(--fx-ev-t,0ms)}
+.fx-eventail [data-fx-carte]{position:relative;cursor:pointer}
+.fx-eventail [data-fx-feuille]{position:absolute;transform-origin:50% 135%;transition:transform var(--fx-ev-d,.48s) cubic-bezier(.22,.9,.24,1) var(--fx-ev-t,0ms)}
 [data-fx-reduit] .fx-eventail [data-fx-feuille]{transition:none!important}
 `;
 
@@ -58,11 +58,14 @@ export const effet = {
     const poser = () => {
       const fixe = ctx.mouvementReduit();
       const k = ouvert && !fixe ? 1 : 0.32;
+      /* tout à plat, ordre de pile fixe : aucune carte n'en traverse une autre. La carte visée se soulève
+         et celles qui la recouvrent s'écartent pour la découvrir. */
       feuilles.forEach((f, i) => {
         const d = i - milieu;
         const haut = !fixe && i === visee;
-        const z = i * 2 + (ouvert && !fixe ? (milieu - Math.abs(d)) * r.profondeur : 0) + (haut ? r.profondeur * 2 : 0);
-        f.style.transform = `translateZ(${z.toFixed(1)}px) rotateZ(${(d * r.angle * k).toFixed(2)}deg) translateY(${haut ? -9 : 0}%) rotateY(${(-d * 5 * k).toFixed(2)}deg)`;
+        const ecart = !fixe && visee >= 0 && i > visee ? r.angle * 0.9 : 0;
+        const a = d * r.angle * k + ecart;
+        f.style.transform = `rotate(${a.toFixed(2)}deg) translateY(${haut ? -(r.profondeur + 6) : 0}px) scale(${haut ? 1.04 : 1})`;
         f.style.setProperty("--fx-ev-t", `${fixe || visee >= 0 ? 0 : Math.abs(d) * r.decalage}ms`);
       });
     };
@@ -70,7 +73,8 @@ export const effet = {
       frame = 0;
       const t0 = performance.now();
       const b = main.getBoundingClientRect();
-      const n = Math.floor(((x - b.left) / b.width) * feuilles.length);
+      const pos = ((x - b.left) / b.width) * feuilles.length;
+      const n = visee >= 0 && Math.abs(pos - (visee + 0.5)) < 0.65 ? visee : Math.floor(pos);
       const i = Math.max(0, Math.min(feuilles.length - 1, n));
       if (i !== visee || !ouvert) {
         const premiere = !ouvert;

@@ -35,3 +35,6 @@ export const effet = {
 - Shader : jamais de `getContext("webgl")` dans l'effet. Importer `import { dessiner } from "../../labo/gl.js";` (lire ce fichier) et dessiner dans un `<canvas>` 2D posé par l'effet, seulement quand quelque chose change (montage, réglage, redimensionnement via ResizeObserver, curseur, « Rejouer »), avec un rAF qui s'arrête dès que le mouvement est fini. Taille du canvas plafonnée à 700 px de large (mise à l'échelle par CSS).
 - `icone` : champ de la fiche, contenu d'un SVG 24 × 24 au trait (`<path …/>`, `<rect …/>`, `<circle …/>`), couleur héritée, explicite à 16 px.
 - L'état de repos doit déjà montrer l'effet (vignette parlante sans survol).
+
+## Règle de sélection (Stéphan, 22/12/2026)
+Un effet n'entre au catalogue que s'il sert l'interface : son apparence, son utilisation, la lisibilité ou l'ergonomie. Pas de démonstration technique (objets 3D sur un sol, matières spectaculaires, simulations). La `vue` montre l'effet sur un élément d'interface reconnaissable (liste, champ, bouton, carte, en-tête, panneau).
