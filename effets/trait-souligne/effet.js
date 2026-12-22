@@ -45,7 +45,7 @@ export const effet = {
     it: { nom: "Sottolineatura disegnata", resume: "Al passaggio del cursore, una linea si disegna sotto il link e poi se ne va.", role: "Segnalare che un'etichetta è cliccabile senza sottolinearla sempre né cambiarne il colore.", usages: ["Link a piè di pagina", "Titoli cliccabili di un elenco", "Schede discrete"], cout: { repos: "Nessun calcolo.", actif: "Una transizione di trasformazione, senza JavaScript.", gpu: "Trascurabile." }, mouvementReduit: "La linea appare e scompare subito.", parametres: { duree: "Durata del tratto", epaisseur: "Spessore", ecart: "Distanza dal testo" } },
   },
   vue: {
-    html: `<a class="vue-lien" data-fx-lien href="#" onclick="return false" aria-label="Lien"><i></i></a>`,
+    html: `<a class="vue-lien" data-fx-lien tabindex="0" aria-label="Lien"><i></i></a>`,
     css: `.vg-trait-souligne .vue-lien{display:block;width:52%;padding:6px 0;cursor:pointer;outline-offset:14px}
 .vg-trait-souligne .vue-lien i{display:block;height:16px;border-radius:8px;background:var(--text)}
 .vg-trait-souligne.grande .vue-lien{width:min(48%,290px);padding:8px 0}

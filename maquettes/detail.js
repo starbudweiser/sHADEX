@@ -1,68 +1,58 @@
-/* Écrans détaillés Flat Mat : décore la maquette commune selon l'état choisi. */
-await import("./maquettes.js");
+/* La maquette affiche l'interface de l'appli elle-même : elle ne peut plus s'en écarter.
+   Cette page joue la coque (applis, agents, version) et place l'interface dans chaque état. */
+const prefs = { vue: "A", theme: "dark", langue: "fr", sel: "flou-arriere-plan" };
+window.sxMaquette = {
+  postMessage: async ({ cmd, args }) => {
+    if (cmd === "pref") prefs[args.cle] = args.valeur;
+    return cmd === "etat"
+      ? { prefs: { ...prefs }, version: "1.0.1", applis: [{ nom: "Appli A", dossier: "/a" }], agents: [{ id: "claude", nom: "Claude Code", trouve: true }, { id: "codex", nom: "Codex", trouve: false }] }
+      : {};
+  },
+};
+const cadre = document.querySelector(".cadre"), iframe = cadre.querySelector("iframe"), outils = document.querySelector(".outils");
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const demande = "Ajoute « Flou derrière les panneaux » à Appli A, sur la fenêtre de confirmation.";
+const agent = (s, a) => s.w.sx.agent({ demande, appli: "Appli A", ...a });
+const ECRANS = {
+  "Atelier": {},
+  "Catalogue": { vue: "B" },
+  "Fiche": { vue: "B", faire: (s) => s.d.querySelectorAll(".vig")[3].click() },
+  "Fenêtre réduite": { taille: [900, 560] },
+  "Utiliser dans…": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Utiliser dans…").click() },
+  "Agent au travail": { faire: (s) => agent(s, { phase: "attente", etape: "Read Confirmation.tsx" }) },
+  "Accord": { faire: (s) => agent(s, { phase: "accord", fichiers: [{ chemin: "src/fx/flou.css", nouveau: true }, { chemin: "src/Confirmation.tsx", plus: 6, moins: 0 }] }) },
+  "Erreur": { faire: (s) => agent(s, { phase: "sansAgent" }) },
+  "Réglages": { faire: (s) => s.w.sx.ouvrirReglages() },
+  "Menu": { menu: true },
+};
+let courant = "Atelier";
 
-const $ = (s, r = document) => r.querySelector(s);
-const fen = $(".fen"), dlg = $(".utiliser");
-const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
-const vue = (v) => $(`.bascule [data-v="${v}"]`).click();
-
-const echange = (corps) => el(`<div class="echange"><div class="demande">Ajoute « Flou derrière les panneaux » à Appli A, sur la fenêtre de confirmation.</div>${corps}</div>`);
-const feuilleReglages = () => el(`<div class="voile"><div class="feuille"><h2>Réglages de sHADEX</h2>
-<div class="groupe">
-<div class="ligne"><span>Thème</span><select><option>Comme le Mac</option></select></div>
-<div class="ligne"><span>Langue</span><select><option>Français</option><option>English</option><option>Español</option><option>Italiano</option></select></div>
-<div class="ligne"><span>Police très lisible</span><span class="inter" style="background:var(--control-strong);transform:scaleX(-1)"></span></div>
-<div class="ligne"><span>Taille du texte</span><select><option>100 %</option></select></div>
-<div class="ligne"><span>Taille de l'interface<small>⌥+ / ⌥− / ⌥0</small></span><select><option>100 %</option></select></div></div>
-<div class="groupe">
-<div class="ligne"><span>Claude Code<small>Trouvé sur ce Mac</small></span><button class="b">Retirer</button></div>
-<div class="ligne"><span>Codex<small>Trouvé sur ce Mac</small></span><button class="b pri">Connecter</button></div>
-<div class="ligne"><span>Commande shadex<small>~/.local/bin/shadex</small></span><button class="b">Installer</button></div>
-<div class="ligne"><span>Demander mon accord avant chaque changement</span><span class="inter"></span></div></div>
-<div class="groupe">
-<div class="ligne"><span>Installer les mises à jour automatiquement</span><span class="inter"></span></div>
-<div class="ligne"><span>sHADEX 1.0.0</span><button class="b">Vérifier</button></div></div>
-<div class="pied"><button class="b pri" data-fermer>Terminé</button></div></div></div>`);
-
-const ECRANS = [
-  ["Atelier", "Fenêtre par défaut, 1160 × 720.", () => vue("A")],
-  ["Catalogue", "Toutes les vignettes en direct.", () => vue("B")],
-  ["Fiche", "Catalogue : un clic fait monter la fiche et ses réglages.", () => { vue("B"); document.querySelectorAll(".vig")[3].click(); }],
-  ["Fenêtre réduite", "Taille minimale, 900 × 560 : la scène perd sa barre latérale.", () => { vue("A"); fen.classList.add("reduit"); window.dispatchEvent(new Event("resize")); }],
-  ["Utiliser dans…", "La demande composée : copier, ou confier à l'agent.", () => { vue("A"); [...fen.querySelectorAll("button")].find((b) => b.textContent === "Utiliser dans…").click(); }],
-  ["Agent au travail", "Toute attente a une barre et un bloc coloré ; on peut arrêter.", () => { vue("A"); fen.append(echange(`<div class="bloc attente"><b>L'agent lit Appli A…</b><p>Étape 2 sur 4 : repérer la fenêtre de confirmation.</p><div class="barre"><i></i></div></div><div class="pied"><button class="b" data-fermer>Arrêter</button></div>`)); }],
-  ["Accord", "Aucun fichier d'un autre projet n'est modifié sans votre accord.", () => { vue("A"); fen.append(echange(`<div class="bloc"><b>2 fichiers à modifier dans Appli A</b><p>Rien n'est encore changé. Une copie des fichiers est gardée pour annuler.</p><ul class="fichiers"><li>src/fx/flou.css · nouveau</li><li>src/Confirmation.tsx · 6 lignes ajoutées</li></ul></div><div class="pied"><button class="b" data-fermer>Refuser</button><button class="b pri" data-fermer>Appliquer</button></div>`)); }],
-  ["Erreur", "Aucun agent trouvé : quoi faire, sans excuses.", () => { vue("A"); fen.append(echange(`<div class="bloc erreur"><b>Aucun agent sur ce Mac</b><p>Installez Claude Code ou Codex, puis branchez-le dans les réglages. La demande reste copiable.</p></div><div class="pied"><button class="b" data-fermer>Copier la demande</button><button class="b pri" data-reglages>Ouvrir les réglages</button></div>`)); }],
-  ["Réglages", "Feuille : apparence, agents et MCP, mises à jour.", () => { vue("A"); fen.append(feuilleReglages()); }],
-  ["Menu", "Menu de l'appli dans la barre de macOS (dessiné ici).", () => { vue("A"); fen.append(el(`<div class="menu"><div>À propos de sHADEX</div><div>Rechercher les mises à jour…</div><hr><div class="on">Réglages…<span>⌘,</span></div><div>Brancher un agent…</div><hr><div>Masquer sHADEX<span>⌘H</span></div><div>Quitter sHADEX<span>⌘Q</span></div></div>`)); }],
-];
-
-let courant = 0;
-/* la maquette commune redessine son bandeau à chaque changement : on le rhabille */
-function habiller() {
-  $(".etat", fen)?.replaceWith(el(`<button class="b" data-reglages>Réglages</button>`));
-  $(".legende").textContent = ECRANS[courant][1];
+async function montrer(nom) {
+  courant = nom;
+  const e = ECRANS[nom];
+  prefs.vue = e.vue ?? "A"; prefs.sel = "flou-arriere-plan";
+  const [l, h] = e.taille ?? [1160, 720];
+  cadre.style.width = `${l}px`; cadre.style.height = `${h}px`;
+  cadre.style.zoom = Math.min(1, (window.innerWidth - 24) / l);
+  cadre.querySelector(".menu")?.remove();
+  for (const b of outils.children) b.classList.toggle("on", b.textContent === nom || b.dataset.theme === prefs.theme);
+  await new Promise((r) => { iframe.onload = r; iframe.src = `../interface/index.html?${Date.now()}`; });
+  const s = { w: iframe.contentWindow, d: iframe.contentDocument };
+  while (!s.w.sx || !s.d.querySelector(".bandeau")) await attendre(50);
+  await attendre(100);
+  e.faire?.(s);
+  if (e.menu) cadre.insertAdjacentHTML("beforeend", `<div class="menu"><div>À propos de sHADEX</div><div>Rechercher les mises à jour…</div><hr><div class="on">Réglages…<span>⌘,</span></div><hr><div>Masquer sHADEX<span>⌘H</span></div><div>Quitter sHADEX<span>⌘Q</span></div></div>`);
 }
-fen.addEventListener("rendu", habiller);
-function montrer(i) {
-  courant = i;
-  if (dlg.open) dlg.close();
-  fen.classList.remove("reduit");
-  ECRANS[i][2]();
-  habiller();
-  document.querySelectorAll(".etats button").forEach((b, j) => b.classList.toggle("on", j === i));
+for (const nom of Object.keys(ECRANS)) {
+  const b = document.createElement("button");
+  b.textContent = nom;
+  b.onclick = () => montrer(nom);
+  outils.append(b);
 }
-
-ECRANS.forEach(([nom], i) => {
-  const b = el(`<button>${nom}</button>`);
-  b.onclick = () => montrer(i);
-  $(".etats").append(b);
-});
-fen.addEventListener("click", (e) => {
-  if (e.target.closest("[data-reglages]")) montrer(ECRANS.findIndex((x) => x[0] === "Réglages"));
-  else if (e.target.closest("[data-fermer]")) montrer(0);
-});
-$('[data-u="confier"]').onclick = () => montrer(ECRANS.findIndex((x) => x[0] === "Agent au travail"));
-document.querySelectorAll('[data-k="theme"] button').forEach((b) => b.addEventListener("click", () => montrer(courant)));
-$('[data-k="design"] button').click();
-montrer(0);
+for (const [theme, nom] of [["dark", "☾ Sombre"], ["light", "☀︎ Sable"]]) {
+  const b = document.createElement("button");
+  b.textContent = nom; b.dataset.theme = theme;
+  b.onclick = () => { prefs.theme = theme; montrer(courant); };
+  outils.append(b);
+}
+montrer("Atelier");

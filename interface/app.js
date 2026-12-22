@@ -5,7 +5,8 @@ import { creerVignette } from "../labo/vignettes.js";
 import { icone } from "./icones.js";
 import { L, LANGUES, choisirLangue, famille } from "./i18n.js";
 
-const natif = window.webkit?.messageHandlers?.shadex;
+// dans la maquette, la page parente joue le rôle de la coque
+const natif = window.webkit?.messageHandlers?.shadex ?? (window.parent !== window ? window.parent.sxMaquette : undefined);
 const appel = (cmd, args = {}) => (natif ? natif.postMessage({ cmd, args }) : Promise.resolve(null));
 const PT = { flou: "#8fb3e0", transition: "#a894f0", shader: "#8fd0b4", "lumière": "#e8c87a", "relief 3D": "#e2a0b8", particules: "#e8a57a", "matière": "#b7ad98", retour: "#9fcf9a" };
 
