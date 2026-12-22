@@ -228,3 +228,9 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 dialog select{padding-top:9px;padding-bottom:9px}
 dialog input{padding:9px 14px}
 dialog textarea{padding:12px 14px}
+/* dialogues : l'appli se floute et s'estompe derrière, sans voile noir */
+.fen>:not(.voile){transition:filter var(--voile-duree,.28s) ease}
+.fen.derriere>:not(.voile){filter:var(--voile)}
+.fen.derriere>.voile{background:transparent}
+.fen.derriere~dialog::backdrop{background:transparent}
+@media (prefers-reduced-motion:reduce){.fen>:not(.voile){transition:none}}

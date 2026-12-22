@@ -83,6 +83,7 @@ const T = {
   pourEditeur: ["Pour un éditeur (code seul)", "For a code editor (code only)", "Para un editor (solo código)", "Per un editor (solo codice)"],
   copierTout: ["Copier", "Copy", "Copiar", "Copia"],
   consigne: ["Ajoute à mon projet l'effet d'interface « {0} ». Adapte le code ci-dessous à la technologie du projet, garde les réglages indiqués et respecte le mouvement réduit.", "Add the “{0}” interface effect to my project. Adapt the code below to the project's technology, keep the listed settings and respect reduced motion.", "Añade a mi proyecto el efecto de interfaz «{0}». Adapta el código a la tecnología del proyecto, conserva los ajustes indicados y respeta el movimiento reducido.", "Aggiungi al mio progetto l'effetto di interfaccia «{0}». Adatta il codice alla tecnologia del progetto, mantieni le impostazioni indicate e rispetta il movimento ridotto."],
+  flouDialogue: ["Flou derrière les dialogues", "Blur behind dialogs", "Desenfoque tras los diálogos", "Sfocatura dietro i dialoghi"],
   commande: ["Commande shadex", "shadex command", "Comando shadex", "Comando shadex"],
   installer: ["Installer", "Install", "Instalar", "Installa"],
   accord: ["Demander mon accord avant chaque changement", "Ask me before every change", "Pedir mi aprobación antes de cada cambio", "Chiedi il mio consenso prima di ogni modifica"],

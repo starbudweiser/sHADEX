@@ -20,7 +20,7 @@ const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error(f.id, f.erreur));
 const TEXTES = await import("../effets/textes.js").then((m) => m.TEXTES).catch(() => ({}));
 let natifEtat = (await appel("etat")) ?? {};
-const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
+const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
 if (!LANGUES.includes(prefs.langue)) prefs.langue = "en";
 
 const reglages = Object.fromEntries(brut.map((f) => [f.id, { ...reglagesParDefaut(f), ...natifEtat.effets?.[f.id] }]));
@@ -364,6 +364,7 @@ ${ligne(L("langue"), "", select("langue", [["fr", "Français"], ["en", "English"
 ${ligne(L("police"), "", inter("police"))}
 ${ligne(L("logo"), "", inter("logo"))}
 ${ligne(L("cascadeUI"), "", inter("cascadeUI"))}
+${ligne(L("flouDialogue"), "", inter("flouDialogue"))}
 ${ligne(L("arriveeFiche"), "", select("arrivee", [["rebond", L("profondeur")], ["simple", L("glissement")], ["sans", L("sansAnim")]]))}
 ${ligne(L("tailleTexte"), "", select("texte", [100, 115, 130, 150].map((v) => [v, `${v} %`])))}
 ${ligne(L("tailleUI"), "⌥+ / ⌥− / ⌥0", select("zoom", [90, 100, 110, 125, 150].map((v) => [v, `${v} %`])))}</div>
@@ -412,6 +413,20 @@ function jouerLogo() {
   minuterieLogo = setTimeout(jouerLogo, 20000 + Math.random() * 25000);
 }
 
+/* sHADEX s'applique « Flou derrière les panneaux », avec les réglages en cours, dès qu'un dialogue est ouvert */
+function voiler() {
+  const r = reglages["flou-arriere-plan"];
+  const clair = document.documentElement.dataset.theme === "light";
+  fen.style.setProperty("--voile", `blur(${r.flou}px) brightness(${clair ? r.lumiereClair : r.lumiere}) saturate(${r.saturation})`);
+  fen.style.setProperty("--voile-duree", `${r.duree}s`);
+  const actif = prefs.flouDialogue && (etat.feuille || dlg.open);
+  if (!actif) return fen.classList.remove("derriere");
+  void fen.offsetWidth; // la transition part de l'état net, même sur un bandeau tout juste redessiné
+  fen.classList.add("derriere");
+}
+dlg.addEventListener("close", voiler);
+new MutationObserver(voiler).observe(dlg, { attributes: true, attributeFilter: ["open"] });
+
 /* ---------- rendu ---------- */
 /* le texte grandit seul (mise à jour des tailles calculées), l'interface entière passe par pageZoom */
 function grossirTexte() {
@@ -443,6 +458,7 @@ function rendre() {
   if (e) fen.append(e);
   if (etat.feuille) fen.append(feuilleReglages());
   grossirTexte();
+  voiler();
 }
 
 /* événements venus de la coque : agent, réglage par MCP, menus */
