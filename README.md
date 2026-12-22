@@ -20,3 +20,7 @@ Dossiers : `effets/` (un module par effet), `labo/` (scène d'essai), `interface
 ## Support / Soutenir
 
 [♥ Support the project](https://github.com/sponsors/starbudweiser)
+
+## Images de démonstration / Demo images
+Les illustrations de `labo/illustrations/` sont générées avec FLUX (licence non commerciale) et LTX (licence LTX-2 Community) ; la licence MIT couvre le code, pas ces images.
+The pictures in `labo/illustrations/` were generated with FLUX (non-commercial licence) and LTX (LTX-2 Community licence); the MIT licence covers the code, not these pictures.
