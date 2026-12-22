@@ -214,3 +214,8 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 .fen[data-d="mat"] .liste button:hover{background:color-mix(in srgb,#f59e0b 16%,var(--surface))}
 .fen[data-d="mat"] .liste button.on,.fen[data-d="mat"] .liste button.on:hover{background:#f59e0b;color:#1a1a1a}
 .fen[data-d="mat"] .liste button.on .ico,.fen[data-d="mat"] .liste button.on .tag{color:#1a1a1a}
+/* liste plus longue que la colonne : elle seule défile, et se fond en bas tant qu'il en reste */
+.fen[data-d="mat"] .gauche{display:flex;flex-direction:column;overflow:hidden}
+.gauche .h{flex:none}.gauche .liste{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.gauche .liste>button{flex:none}
+.gauche .liste.suite{-webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent);mask-image:linear-gradient(#000 calc(100% - 72px),transparent)}

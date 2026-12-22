@@ -149,7 +149,14 @@ const VUES = {
     const corps = el(`<div class="atelier"><div class="pan gauche"><p class="h">${L("effets")} · ${cat.length}</p></div><div class="scene"><div class="hote"></div></div><div class="pan droite"></div></div>`);
     fen.append(t, corps);
     const s = scene($(".hote", corps), prefs.sel);
-    $(".gauche", corps).append(liste((id) => { garder("sel", id); rendre(); }));
+    const l = liste((id) => { garder("sel", id); rendre(); });
+    $(".gauche", corps).append(l);
+    /* fondu tant qu'il reste des effets sous le bord ; la position est gardée d'un rendu à l'autre */
+    const suite = () => l.classList.toggle("suite", l.scrollTop + l.clientHeight < l.scrollHeight - 2);
+    l.onscroll = () => { etat.defilListe = l.scrollTop; suite(); };
+    l.scrollTop = etat.defilListe ?? 0;
+    suite();
+    new ResizeObserver(suite).observe(l);
     $(".droite", corps).append(reglagesVue(s), el(`<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">`), ficheVue());
     corps.append(dialogue());
     demontrer(s, prefs.sel);

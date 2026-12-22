@@ -31,7 +31,7 @@ async function montrer(nom) {
   courant = nom;
   const e = ECRANS[nom];
   prefs.vue = e.vue ?? "A"; prefs.sel = "flou-arriere-plan";
-  const [l, h] = e.taille ?? [1160, 720];
+  const [l, h] = e.taille ?? [1280, 800];
   cadre.style.width = `${l}px`; cadre.style.height = `${h}px`;
   cadre.style.zoom = Math.min(1, (window.innerWidth - 24) / l);
   cadre.querySelector(".menu")?.remove();
