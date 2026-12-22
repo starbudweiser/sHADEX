@@ -38,18 +38,13 @@ export const effet = {
   },
   vue: {
     html: `<div class="vg-para-zone" data-fx-defil tabindex="0"><div class="vg-para-ban" data-fx-entete>
-<svg data-fx-couche="0.9" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><circle class="vg-para-astre" cx="142" cy="32" r="13"/></svg>
-<svg data-fx-couche="0.65" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax slice"><path class="vg-para-1" d="M0 68L34 42L58 60L96 30L138 64L168 46L200 66V100H0Z"/></svg>
-<svg data-fx-couche="0.4" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax slice"><path class="vg-para-2" d="M0 78C30 58 52 62 78 76S138 62 164 68S190 76 200 72V100H0Z"/></svg>
-<svg data-fx-couche="0.1" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax slice"><path class="vg-para-3" d="M0 90C40 76 70 94 108 88S172 80 200 88V100H0Z"/></svg>
+<img src="../labo/illustrations/montagne.jpg" alt="" data-fx-couche="0.9">
+<img src="../labo/illustrations/foret.jpg" alt="" class="vg-para-avant" data-fx-couche="0.4">
 </div><div class="vg-para-texte">${["t", "", "", "c", "", "", "c"].map((c) => `<i class="${c}"></i>`).join("")}</div></div>`,
     css: `.vg-parallaxe-entete .vg-para-zone{width:78%;height:82%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--border)}
 .vg-parallaxe-entete .vg-para-ban{height:64%;background:color-mix(in srgb,var(--accent-fill) 16%,var(--surface-raised))}
-.vg-parallaxe-entete .vg-para-ban svg{position:absolute;inset:0;width:100%;height:100%}
-.vg-parallaxe-entete .vg-para-astre{fill:color-mix(in srgb,var(--accent-fill) 35%,#fff)}
-.vg-parallaxe-entete .vg-para-1{fill:color-mix(in srgb,var(--accent-fill) 34%,var(--surface-raised))}
-.vg-parallaxe-entete .vg-para-2{fill:color-mix(in srgb,var(--accent-fill) 52%,var(--surface))}
-.vg-parallaxe-entete .vg-para-3{fill:var(--surface)}
+.vg-parallaxe-entete .vg-para-ban img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vg-parallaxe-entete .vg-para-ban .vg-para-avant{-webkit-mask-image:linear-gradient(transparent 48%,#000 80%);mask-image:linear-gradient(transparent 48%,#000 80%)}
 .vg-parallaxe-entete .vg-para-texte{position:relative;padding:12px 16px 20px}
 .vg-parallaxe-entete .vg-para-texte i{display:block;height:7px;margin-bottom:11px;border-radius:4px;background:var(--control-strong)}
 .vg-parallaxe-entete .vg-para-texte i.t{width:46%;height:11px;background:var(--text-muted)}

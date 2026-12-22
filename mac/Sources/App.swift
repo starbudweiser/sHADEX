@@ -12,7 +12,7 @@ final class Fichiers: NSObject, WKURLSchemeHandler {
         guard fichier.path.hasPrefix(racine.path + "/"), let d = try? Data(contentsOf: fichier) else {
             return t.didFailWithError(URLError(.fileDoesNotExist))
         }
-        let type = ["html": "text/html", "js": "text/javascript", "css": "text/css", "ttf": "font/ttf", "svg": "image/svg+xml"][fichier.pathExtension] ?? "application/octet-stream"
+        let type = ["html": "text/html", "js": "text/javascript", "css": "text/css", "ttf": "font/ttf", "svg": "image/svg+xml", "jpg": "image/jpeg"][fichier.pathExtension] ?? "application/octet-stream"
         t.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type + "; charset=utf-8", "Content-Length": "\(d.count)"])!)
         t.didReceive(d)
         t.didFinish()
@@ -169,7 +169,11 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
 
     private func source(_ id: String) -> String {
         guard id.range(of: "^[a-z0-9-]+$", options: .regularExpression) != nil else { return "" }
-        return (try? String(contentsOf: Bundle.main.resourceURL!.appendingPathComponent("web/effets/\(id)/effet.js"), encoding: .utf8)) ?? ""
+        let web = Bundle.main.resourceURL!.appendingPathComponent("web")
+        let code = (try? String(contentsOf: web.appendingPathComponent("effets/\(id)/effet.js"), encoding: .utf8)) ?? ""
+        // le moteur de shader partagé accompagne les effets qui s'en servent
+        guard code.contains("labo/gl.js"), let gl = try? String(contentsOf: web.appendingPathComponent("labo/gl.js"), encoding: .utf8) else { return code }
+        return code + "\n\n// ----- labo/gl.js -----\n" + gl
     }
 
     // MARK: outils (CLI et MCP)

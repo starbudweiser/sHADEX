@@ -51,13 +51,12 @@ export const effet = {
     it: { nom: "Riflesso satinato", resume: "La scheda si inclina appena e un riflesso opaco scorre sulla superficie.", role: "Dare una finitura satinata a una scheda in evidenza. Il riflesso è ampio e tenue: si percepisce più di quanto si veda.", usages: ["Scheda di licenza o abbonamento", "Copertina in evidenza", "Scheda profilo"], cout: { repos: "Nessun calcolo.", actif: "Quattro variabili CSS per fotogramma sulla scheda puntata.", gpu: "Due livelli composti (scheda e riflesso). Basso." }, mouvementReduit: "La scheda resta piatta e senza riflesso.", parametres: { angle: "Inclinazione massima", force: "Intensità del riflesso", taille: "Ampiezza del riflesso", duree: "Smorzamento" } },
   },
   vue: {
-    html: `<article class="vue-plaque" data-fx-carte><i></i><b></b><b></b></article>`,
+    html: `<article class="vue-plaque" data-fx-carte><img src="../labo/illustrations/objet.jpg" alt=""><b></b><b></b></article>`,
     css: `.vg-reflet-inclinaison .vue-plaque{width:66%;aspect-ratio:8/5;border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;background:linear-gradient(150deg,var(--control-strong),var(--surface-raised) 65%);box-shadow:0 0 0 1px var(--border),0 12px 28px rgba(0,0,0,.22)}
-.vg-reflet-inclinaison .vue-plaque i{width:30px;height:22px;border-radius:5px;background:var(--accent-fill);margin-bottom:auto}
-.vg-reflet-inclinaison .vue-plaque b{height:7px;width:58%;border-radius:4px;background:var(--text-muted);opacity:.55}
+.vg-reflet-inclinaison .vue-plaque img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.vg-reflet-inclinaison .vue-plaque b{height:7px;width:58%;border-radius:4px;position:relative;background:#fff;opacity:.7;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .vg-reflet-inclinaison .vue-plaque b:last-child{width:34%}
 .vg-reflet-inclinaison.grande .vue-plaque{width:min(62%,370px);padding:28px;border-radius:20px;gap:11px}
-.vg-reflet-inclinaison.grande .vue-plaque i{width:50px;height:36px;border-radius:8px}
 .vg-reflet-inclinaison.grande .vue-plaque b{height:10px;border-radius:5px}`,
     force: { angle: 8, force: 0.24 },
     viser: [0.28, 0.24],

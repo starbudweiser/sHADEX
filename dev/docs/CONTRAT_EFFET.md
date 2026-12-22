@@ -30,3 +30,8 @@ export const effet = {
 - `detruire()` retire tout : écouteurs, timers, classes, variables, canvas, style (compteur `injecter`, voir les modèles). Deux instances du même effet coexistent.
 - Lisible en sombre et en sable.
 - `swift.piste` : une vraie indication SwiftUI/Metal. Français d'abord, sans tiret cadratin ; traductions naturelles.
+
+## Shaders et icône
+- Shader : jamais de `getContext("webgl")` dans l'effet. Importer `import { dessiner } from "../../labo/gl.js";` (lire ce fichier) et dessiner dans un `<canvas>` 2D posé par l'effet, seulement quand quelque chose change (montage, réglage, redimensionnement via ResizeObserver, curseur, « Rejouer »), avec un rAF qui s'arrête dès que le mouvement est fini. Taille du canvas plafonnée à 700 px de large (mise à l'échelle par CSS).
+- `icone` : champ de la fiche, contenu d'un SVG 24 × 24 au trait (`<path …/>`, `<rect …/>`, `<circle …/>`), couleur héritée, explicite à 16 px.
+- L'état de repos doit déjà montrer l'effet (vignette parlante sans survol).

@@ -70,12 +70,11 @@ export const effet = {
     },
   },
   vue: {
-    html: `<div class="mp-carte"><div class="mp-image" data-fx-net><i class="mp-soleil"></i><i class="mp-mont"></i></div><i class="mp-l" data-fx-net></i><i class="mp-l court" data-fx-net></i></div>`,
+    html: `<div class="mp-carte"><div class="mp-image" data-fx-net><img src="../labo/illustrations/interieur.jpg" alt=""></div><i class="mp-l" data-fx-net></i><i class="mp-l court" data-fx-net></i></div>`,
     css: `
 .vg-mise-au-point .mp-carte{width:62%;padding:10px;border-radius:14px;background:var(--surface-raised);box-shadow:0 0 0 1px var(--border)}
 .vg-mise-au-point .mp-image{position:relative;overflow:hidden;aspect-ratio:2/1;border-radius:8px;background:var(--control-strong)}
-.vg-mise-au-point .mp-soleil{position:absolute;right:18%;top:18%;width:16%;aspect-ratio:1;border-radius:50%;background:var(--accent-fill)}
-.vg-mise-au-point .mp-mont{position:absolute;inset:38% 8% 0;clip-path:polygon(0 100%,32% 12%,52% 60%,70% 32%,100% 100%);background:var(--text-muted)}
+.vg-mise-au-point .mp-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vg-mise-au-point .mp-l{display:block;height:8px;width:74%;margin:11px 4px 0;border-radius:4px;background:var(--control-strong)}
 .vg-mise-au-point .mp-l.court{width:46%;margin:8px 4px 2px}
 .vg-mise-au-point.grande .mp-carte{width:min(64%,380px);padding:16px;border-radius:18px}

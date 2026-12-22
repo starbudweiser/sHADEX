@@ -29,5 +29,5 @@ const P = {
   "bouton-aimante": '<path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4M12 20v2"/>',
   "parallaxe-entete": '<rect x="3" y="3" width="18" height="10" rx="2"/><path d="M3 11l5-4 4 3 3-2 6 4M5 17h14M5 21h9"/>',
 };
-export const icone = (id) =>
-  `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[id] ?? '<circle cx="12" cy="12" r="8"/>'}</svg>`;
+export const icone = (id, propre) =>
+  `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[id] ?? propre ?? '<circle cx="12" cy="12" r="8"/>'}</svg>`;

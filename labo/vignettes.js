@@ -3,11 +3,13 @@
  * Les réglages sont forcés ici pour que l'effet se lise en petit ; la fiche garde les vrais.
  */
 import { creerMoteur } from "./moteur.js";
-import { banniere } from "./scene.js";
+/* vraies illustrations (générées pour sHADEX) : on juge l'effet en conditions réelles */
+const IMAGES = ["montagne", "ville", "foret", "interieur", "objet", "abstrait"];
+const image = (i) => `<img src="${new URL(`illustrations/${IMAGES[i % IMAGES.length]}.jpg`, import.meta.url)}" alt="">`;
 
 const lignes = `<i class="vg-l"></i><i class="vg-l court"></i><i class="vg-l"></i>`;
-const panneau = `<div class="vg-fond" data-fx-fond><div class="vg-blocs">${"<i></i>".repeat(6)}</div></div><div class="vg-panneau" data-fx-panneau>${lignes}<i class="vg-ok"></i></div>`;
-const carte = (i) => `<article class="vg-carte" data-fx-carte><div class="vg-ban"><div class="vg-img" data-fx-image>${banniere(i)}</div></div>${lignes}</article>`;
+const panneau = `<div class="vg-fond" data-fx-fond><div class="vg-blocs">${IMAGES.map((_, i) => `<i>${image(i)}</i>`).join("")}</div></div><div class="vg-panneau" data-fx-panneau>${lignes}<i class="vg-ok"></i></div>`;
+const carte = (i) => `<article class="vg-carte" data-fx-carte><div class="vg-ban"><div class="vg-img" data-fx-image>${image(i)}</div></div>${lignes}</article>`;
 
 const MOTS = { lancer: "LANCER", titre: "Titre", sans: "Sans", avec: "Avec" };
 const VUES = {

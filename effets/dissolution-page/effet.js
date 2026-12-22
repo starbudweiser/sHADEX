@@ -73,21 +73,13 @@ export const effet = {
     },
   },
   vue: {
-    html: `<div class="dp-cadre"><div class="dp-page dp-un" data-fx-page><i class="dp-rond"></i><i></i><i></i></div><div class="dp-page dp-deux" data-fx-page><i class="dp-bloc"></i><i></i><i></i></div></div>`,
+    html: `<div class="dp-cadre"><div class="dp-page dp-un" data-fx-page><img src="../labo/illustrations/montagne.jpg" alt=""></div><div class="dp-page dp-deux" data-fx-page><img src="../labo/illustrations/ville.jpg" alt=""></div></div>`,
     css: `
 .vg-dissolution-page .dp-cadre{position:relative;width:64%;height:72%}
-.vg-dissolution-page .dp-page{position:absolute;inset:0;border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;box-shadow:inset 0 0 0 1px var(--border-strong)}
-.vg-dissolution-page .dp-un{background:var(--surface-raised)}
-.vg-dissolution-page .dp-deux{background:var(--control-strong);align-items:flex-end}
-.vg-dissolution-page .dp-page i{display:block;height:8px;width:72%;border-radius:4px;background:var(--text-muted)}
-.vg-dissolution-page .dp-page i:last-child{width:46%}
-.vg-dissolution-page .dp-page .dp-rond{width:44px;height:44px;border-radius:50%;background:var(--accent-fill);margin-bottom:auto}
-.vg-dissolution-page .dp-page .dp-bloc{width:100%;height:46%;border-radius:8px;background:var(--success);margin-bottom:auto}
+.vg-dissolution-page .dp-page{position:absolute;inset:0;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border-strong)}
+.vg-dissolution-page .dp-page img{display:block;width:100%;height:100%;object-fit:cover}
 .vg-dissolution-page.grande .dp-cadre{width:min(70%,420px)}
-.vg-dissolution-page.grande .dp-page{padding:28px;gap:12px;border-radius:16px}
-.vg-dissolution-page.grande .dp-page i{height:12px;border-radius:6px}
-.vg-dissolution-page.grande .dp-page .dp-rond{width:88px;height:88px;border-radius:50%}
-.vg-dissolution-page.grande .dp-page .dp-bloc{height:52%;border-radius:12px}`,
+.vg-dissolution-page.grande .dp-page{border-radius:16px}`,
     force: { duree: 650, grain: 60 },
   },
 

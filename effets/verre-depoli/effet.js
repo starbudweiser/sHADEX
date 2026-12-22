@@ -51,12 +51,9 @@ export const effet = {
     it: { nom: "Vetro smerigliato sospeso", resume: "Un pannello sospeso lascia intravedere, ammorbidito, ciò che copre.", role: "Riservato a un solo caso: una piccola tavolozza sospesa su un contenuto visivo (foto, video, mappa) in cui bisogna continuare a orientarsi. Mai per un pannello di testo, un'intera finestra o uno sfondo uniforme.", usages: ["Tavolozza strumenti su una foto", "Comandi di riproduzione su un video", "Legenda su una mappa"], cout: { repos: "Nessun calcolo finché nulla si muove sotto il pannello.", actif: "La sfocatura viene ricalcolata quando il pannello o il contenuto si muovono.", gpu: "Cresce con la superficie: basso su una piccola tavolozza, alto a schermo intero." }, mouvementReduit: "Il pannello resta fermo e appare senza animazione.", parametres: { flou: "Sfocatura", teinte: "Tinta del vetro", saturation: "Saturazione", derive: "Scorrimento col cursore" } },
   },
   vue: {
-    html: `<div class="vue-image" data-fx-fond><i></i><i></i><i></i></div><div class="vue-palette" data-fx-panneau><b></b><b></b><b></b></div>`,
+    html: `<div class="vue-image" data-fx-fond><img src="../labo/illustrations/abstrait.jpg" alt=""></div><div class="vue-palette" data-fx-panneau><b></b><b></b><b></b></div>`,
     css: `.vg-verre-depoli .vue-image{position:absolute;inset:12px;border-radius:12px;overflow:hidden;background:var(--surface)}
-.vg-verre-depoli .vue-image i{position:absolute;border-radius:50%}
-.vg-verre-depoli .vue-image i:nth-child(1){width:46%;aspect-ratio:1;left:10%;top:20%;background:var(--accent-fill)}
-.vg-verre-depoli .vue-image i:nth-child(2){width:34%;aspect-ratio:1;right:14%;top:8%;background:var(--action)}
-.vg-verre-depoli .vue-image i:nth-child(3){width:52%;height:22%;right:6%;bottom:14%;border-radius:99px;background:var(--success)}
+.vg-verre-depoli .vue-image img{display:block;width:100%;height:100%;object-fit:cover}
 .vg-verre-depoli .vue-palette{position:relative;width:58%;height:34%;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:14px}
 .vg-verre-depoli .vue-palette b{width:22px;height:22px;border-radius:50%;background:var(--text-strong);opacity:.7}
 .vg-verre-depoli.grande .vue-image{inset:28px;border-radius:18px}
