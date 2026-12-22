@@ -234,3 +234,8 @@ dialog textarea{padding:12px 14px}
 .fen.derriere>.voile{background:transparent}
 .fen.derriere~dialog::backdrop{background:transparent}
 @media (prefers-reduced-motion:reduce){.fen>:not(.voile){transition:none}}
+/* section Laboratoire */
+.liste .rubrique{margin:12px 6px 4px;text-transform:uppercase;flex:none}
+.grille>.rubrique{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:10px 2px 0;align-self:end}
+.grille>.rubrique h2{margin:0;font-size:16px;color:var(--text-strong)}.grille>.rubrique span{color:var(--text-muted)}
+.grille{grid-auto-rows:minmax(min-content,auto)}.grille>.vig{height:236px}

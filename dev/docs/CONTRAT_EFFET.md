@@ -38,3 +38,6 @@ export const effet = {
 
 ## Règle de sélection (Stéphan, 22/12/2026)
 Un effet n'entre au catalogue que s'il sert l'interface : son apparence, son utilisation, la lisibilité ou l'ergonomie. Pas de démonstration technique (objets 3D sur un sol, matières spectaculaires, simulations). La `vue` montre l'effet sur un élément d'interface reconnaissable (liste, champ, bouton, carte, en-tête, panneau).
+
+## Laboratoire
+Effets rarement vus, utiles à l'interface : ajouter `labo: true` à la fiche. La `vue` doit faire comprendre l'idée sans lire la fiche : `jouer(racine)` rejoue un scénario complet (curseur ou défilement simulés), `repos` montre déjà un état parlant.

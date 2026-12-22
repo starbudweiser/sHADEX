@@ -17,7 +17,8 @@ const fen = $(".fen"), dlg = $(".utiliser");
 const systemeClair = matchMedia("(prefers-color-scheme: light)");
 const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error(f.id, f.erreur));
+const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error(f.id, f.erreur))
+  .sort((a, b) => !!a.labo - !!b.labo); // le Laboratoire ferme la bibliothèque
 const TEXTES = await import("../effets/textes.js").then((m) => m.TEXTES).catch(() => ({}));
 let natifEtat = (await appel("etat")) ?? {};
 const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
@@ -69,6 +70,7 @@ function liste(surChoix) {
     const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : f.statut ? L("valide") : ""}">${clair && !f.themes.includes("clair") ? "☾" : f.statut ? "✓" : ""}</span></button>`);
     b.title = f.nom;
     b.onclick = () => surChoix(f.id);
+    if (f.labo && !n.querySelector(".rubrique")) n.append(el(`<p class="h rubrique">${L("labo")}</p>`));
     n.append(b);
   });
   return n;
@@ -169,6 +171,7 @@ const VUES = {
     const grille = $(".grille", corps);
     cat.forEach((f) => {
       const v = el(`<div class="vig ${etat.fiche && f.id === prefs.sel ? "on" : ""}" tabindex="0"><div class="scene"><div class="hote"></div></div><div class="txt" style="--pt:${PT[f.famille]}"><b>${icone(f.id, f.icone)}${esc(f.nom)}</b><span>${esc(f.resume)}</span></div></div>`);
+      if (f.labo && !grille.querySelector(".rubrique")) grille.append(el(`<div class="rubrique"><h2>${L("labo")}</h2><span>${L("laboSous")}</span></div>`));
       grille.append(v);
       const g = creerVignette($(".hote", v), f, reglages[f.id], mots());
       vivants.push(g.moteur);
