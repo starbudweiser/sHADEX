@@ -48,7 +48,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         web.setValue(false, forKey: "drawsBackground")
         if (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev") { web.isInspectable = true }
 
-        fenetre = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1160, height: 720),
+        fenetre = NSWindow(contentRect: NSRect(origin: .zero, size: tailleParDefaut()),
                            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         fenetre.title = "sHADEX"
         fenetre.titlebarAppearsTransparent = true
@@ -60,7 +60,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         fenetre.isReleasedWhenClosed = false
         fenetre.contentView = web
         fenetre.center()
-        fenetre.setFrameAutosaveName("principale")
+        fenetre.setFrameAutosaveName("fenetre-1280")
         apparence()
         zoomer(Donnees.shared.prefs["zoom"] as? Int ?? 100)
         fenetre.makeKeyAndOrderFront(nil)
@@ -81,6 +81,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     func applicationWillTerminate(_ n: Notification) { Agent.shared.arreter(); serveur.arreter() }
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows v: Bool) -> Bool {
         fenetre.makeKeyAndOrderFront(nil); return true
+    }
+
+    /// 1280 × 800, ou la place disponible sur un écran plus petit.
+    private func tailleParDefaut() -> NSSize {
+        let ecran = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1280, height: 800)
+        return NSSize(width: min(1280, ecran.width), height: min(800, ecran.height))
     }
 
     // MARK: pont avec l'interface
