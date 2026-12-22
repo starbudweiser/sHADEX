@@ -2,7 +2,7 @@
 
 ## About
 
-sHADEX is a Mac app to try, tune and reuse interface effects (blur, depth, light, transitions). Forty-two effects run live, each with its settings and a card that says what it is for and what it costs. An already installed agent (Claude Code or Codex) can add an effect to one of your projects: it works on a copy, and nothing changes until you press Apply. The `shadex` command and its MCP server give agents the same controls. No API key is needed.
+sHADEX is a Mac app to try, tune and reuse interface effects (blur, depth, light, transitions). Fifty effects run live, each with its settings and a card that says what it is for and what it costs. An already installed agent (Claude Code or Codex) can add an effect to one of your projects: it works on a copy, and nothing changes until you press Apply. The `shadex` command and its MCP server give agents the same controls. No API key is needed.
 
 ## Install
 

@@ -6,3 +6,4 @@ Icon?
 .claude/
 dev/docs/REPRISE.md
 dist/
+srv.pid

@@ -23,6 +23,38 @@ final class Agent {
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
+    /// L'agent regarde une copie de l'image, en lecture seule, et rend son texte (le JSON des zones).
+    static func analyser(image: Data, consigne: String, fin: @escaping ([String: Any]) -> Void) {
+        let claude = executable("claude")
+        guard let exe = claude ?? executable("codex") else { return fin([:]) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("shadex-photo-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: dossier) }
+            let p = Process(), entree = Pipe(), sortie = Pipe()
+            do {
+                try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+                try image.write(to: dossier.appendingPathComponent("photo.jpg"))
+                p.executableURL = URL(fileURLWithPath: exe)
+                p.currentDirectoryURL = dossier
+                p.arguments = claude != nil ? ["-p", "--output-format", "text", "--tools", "Read", "--strict-mcp-config"]
+                    : ["exec", "--sandbox", "read-only", "--skip-git-repo-check", "-i", "photo.jpg", "-"]
+                var env = ProcessInfo.processInfo.environment
+                env["PATH"] = "\((exe as NSString).deletingLastPathComponent):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+                p.environment = env
+                p.standardInput = entree; p.standardOutput = sortie; p.standardError = FileHandle.nullDevice
+                try p.run()
+                entree.fileHandleForWriting.write(Data("L'image est le fichier photo.jpg du dossier courant.\n\(consigne)".utf8))
+                try entree.fileHandleForWriting.close()
+            } catch { return DispatchQueue.main.async { fin(["erreur": error.localizedDescription]) } }
+            let delai = DispatchWorkItem { p.terminate() }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: delai)
+            let texte = String(data: sortie.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            p.waitUntilExit(); delai.cancel()
+            let ok = p.terminationStatus == 0 && texte.contains("{")
+            DispatchQueue.main.async { fin(ok ? ["texte": texte] : ["erreur": texte.isEmpty ? L("err.agent") : String(texte.suffix(300))]) }
+        }
+    }
+
     func lancer(demande: String, dossier: String, source: String, accordForce: Bool = false) {
         guard !occupe else { return informer(["phase": "erreur", "message": L("err.occupe")]) }
         let claude = Self.executable("claude")

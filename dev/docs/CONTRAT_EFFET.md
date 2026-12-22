@@ -41,3 +41,6 @@ Un effet n'entre au catalogue que s'il sert l'interface : son apparence, son uti
 
 ## Laboratoire
 Effets rarement vus, utiles à l'interface : ajouter `labo: true` à la fiche. La `vue` doit faire comprendre l'idée sans lire la fiche : `jouer(racine)` rejoue un scénario complet (curseur ou défilement simulés), `repos` montre déjà un état parlant.
+
+## Section Photos
+Effets appliqués à une photo ou une illustration : `photo: true`. Le shader lit la photo par `sampler2D` (voir labo/gl.js). Ils peuvent tourner en boucle, mais SEULEMENT quand l'image est visible (IntersectionObserver), la fenêtre active (document.hidden), et pendant le survol en vignette ; en grand, boucle à 30 images/s au plus, interrupteur « Animer » dans les paramètres ; mouvement réduit : image fixe. Canvas plafonné à 900 px.

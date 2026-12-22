@@ -136,6 +136,11 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
                 rendre(["applis": d.applis, "choisie": chemin] as [String: Any], nil)
             }
             return
+        case "photo.analyser":
+            guard let url = a["image"] as? String, let virgule = url.firstIndex(of: ","), let image = Data(base64Encoded: String(url[url.index(after: virgule)...])),
+                  let consigne = a["consigne"] as? String else { return rendre(["erreur": L("err.agent")], nil) }
+            Agent.analyser(image: image, consigne: consigne) { rendre($0, nil) }
+            return
         case "agent.lancer":
             if let demande = a["demande"] as? String, let dossier = a["dossier"] as? String, let id = a["effet"] as? String,
                d.applis.contains(where: { $0["dossier"] == dossier }) {

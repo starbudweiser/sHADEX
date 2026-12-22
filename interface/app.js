@@ -17,8 +17,10 @@ const fen = $(".fen"), dlg = $(".utiliser");
 const systemeClair = matchMedia("(prefers-color-scheme: light)");
 const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const rang = (f) => (f.labo ? 2 : f.photo ? 1 : 0);
+const rubrique = (f) => (f.labo ? "labo" : f.photo ? "photo" : null);
 const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error(f.id, f.erreur))
-  .sort((a, b) => !!a.labo - !!b.labo); // le Laboratoire ferme la bibliothèque
+  .sort((a, b) => rang(a) - rang(b)); // interface, puis Photos, puis Laboratoire
 const TEXTES = await import("../effets/textes.js").then((m) => m.TEXTES).catch(() => ({}));
 let natifEtat = (await appel("etat")) ?? {};
 const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
@@ -70,7 +72,8 @@ function liste(surChoix) {
     const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : f.statut ? L("valide") : ""}">${clair && !f.themes.includes("clair") ? "☾" : f.statut ? "✓" : ""}</span></button>`);
     b.title = f.nom;
     b.onclick = () => surChoix(f.id);
-    if (f.labo && !n.querySelector(".rubrique")) n.append(el(`<p class="h rubrique">${L("labo")}</p>`));
+    const r = rubrique(f);
+    if (r && !n.querySelector(`[data-r="${r}"]`)) n.append(el(`<p class="h rubrique" data-r="${r}">${L(r)}</p>`));
     n.append(b);
   });
   return n;
@@ -100,6 +103,11 @@ function reglagesVue(s, id = prefs.sel) {
   const acts = el(`<div class="actions"><button class="b">${L("defaut")}</button><button class="b">${L("rejouer")}</button><button class="b pri">${L("utiliser")}</button><button class="b">${L("exporter")}</button></div>`);
   const [d, j, u, x] = acts.children;
   x.onclick = () => exporter(f);
+  if (f.photo) {
+    const m = el(`<button class="b">${L("maPhoto")}</button>`);
+    m.onclick = () => maPhoto(f);
+    acts.append(m);
+  }
   d.onclick = () => { reglages[f.id] = reglagesParDefaut(f); s.moteur.regler(f.id, reglages[f.id]); garderEffet(f.id); n.replaceWith(reglagesVue(s, id)); };
   j.onclick = () => demontrer(s, f.id);
   u.onclick = () => utiliser(f);
@@ -171,7 +179,8 @@ const VUES = {
     const grille = $(".grille", corps);
     cat.forEach((f) => {
       const v = el(`<div class="vig ${etat.fiche && f.id === prefs.sel ? "on" : ""}" tabindex="0"><div class="scene"><div class="hote"></div></div><div class="txt" style="--pt:${PT[f.famille]}"><b>${icone(f.id, f.icone)}${esc(f.nom)}</b><span>${esc(f.resume)}</span></div></div>`);
-      if (f.labo && !grille.querySelector(".rubrique")) grille.append(el(`<div class="rubrique"><h2>${L("labo")}</h2><span>${L("laboSous")}</span></div>`));
+      const r = rubrique(f);
+      if (r && !grille.querySelector(`[data-r="${r}"]`)) grille.append(el(`<div class="rubrique" data-r="${r}"><h2>${L(r)}</h2><span>${L(`${r}Sous`)}</span></div>`));
       grille.append(v);
       const g = creerVignette($(".hote", v), f, reglages[f.id], mots());
       vivants.push(g.moteur);
@@ -352,6 +361,68 @@ function exporter(f) {
     u("copier").textContent = L("copiee");
   };
   composer();
+  if (!dlg.open) dlg.showModal();
+}
+
+/* ---------- appliquer un effet photo à sa propre image ---------- */
+const consignePhoto = (l, h, id) => `Tu regardes une photo de ${l} × ${h} px. Décris les zones qui peuvent s'animer de façon réaliste pour l'effet « ${id} », en JSON, sans aucun texte autour :
+{"version":1,"refus":[{"id":"${id}","raison":"…"}],"zones":[{"type":"eau","points":[[x,y],…],"horizon":0.62}]}
+Coordonnées de 0 à 1, origine en haut à gauche, 4 décimales. Types permis : eau (plan d'eau en perspective, donne "horizon"), liquide (contenu vu à travers un récipient, rentré de 10 px), surface (dessus du liquide), filet (jet qui tombe, donne "axe" : ligne centrale de la source à l'impact), caustique, reflet (bord fixe devant un filet), fenetre, lumiere (où tombe le jour), feuillage, flamme (la source seule), cache (objet solide devant une zone).
+Suis le bord réel à 2 px près, en restant à l'intérieur de la matière : tout ce qui est solide reste dehors. eau-lac exige "eau" ; eau-verre "liquide" ou "caustique" ; vin-verse "filet" ; lumiere-ambiante "fenetre", "lumiere" ou "flamme". Si la photo ne montre pas vraiment ce qu'il faut, laisse "zones" vide et explique dans "refus".`;
+const extraireJSON = (t) => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+
+function maPhoto(f) {
+  dlg.innerHTML = `<h3>${L("maPhoto")} · ${esc(f.nom)}</h3>
+<label>${L("choisirImage")}<input type="file" accept="image/*" data-u="fichier"></label>
+<div data-u="scene" data-fx-photo style="position:relative;overflow:hidden;border-radius:8px;display:none"><img alt="" style="display:block;width:100%"></div>
+<p data-u="etat" class="h">${L("photoAide")}</p>
+<textarea data-u="json" rows="4" spellcheck="false" placeholder="${esc(L("sceneColler"))}" style="font:11px/1.5 var(--font-mono)"></textarea>
+<div class="acts"><button class="b" data-u="fermer">${L("fermer")}</button><button class="b" data-u="consigne" disabled>${L("copierConsigne")}</button><button class="b" data-u="appliquer" disabled>${L("appliquer")}</button><button class="b pri" data-u="analyser" disabled>${L("analyser")}</button></div>`;
+  const u = (k) => $(`[data-u="${k}"]`, dlg);
+  const hote = u("scene"), img = $("img", hote);
+  let instance = null, donnees = null;
+  const defaire = () => { instance?.detruire(); instance = null; };
+  const dire = (t) => { u("etat").textContent = t; };
+  u("fichier").onchange = async () => {
+    const fichier = u("fichier").files[0];
+    if (!fichier) return;
+    const source = await createImageBitmap(fichier).catch(() => null);
+    if (!source) return dire(L("imageIllisible"));
+    defaire();
+    const k = Math.min(1, 1600 / Math.max(source.width, source.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(source.width * k), height: Math.round(source.height * k) });
+    c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+    donnees = { image: c.toDataURL("image/jpeg", 0.9), l: c.width, h: c.height };
+    img.src = donnees.image;
+    hote.style.display = "";
+    u("json").value = "";
+    u("consigne").disabled = u("appliquer").disabled = false;
+    u("analyser").disabled = !natif;
+    dire(L("photoPrete"));
+  };
+  const appliquerScene = () => {
+    let recu;
+    try { recu = extraireJSON(u("json").value); } catch { return dire(L("sceneInvalide")); }
+    defaire();
+    instance = f.monter(hote, { ...reglages[f.id], image: donnees.image, scene: recu }, { mouvementReduit: () => matchMedia("(prefers-reduced-motion: reduce)").matches, compter() {} });
+    const e = instance.etat?.() ?? { actif: true, alertes: [] };
+    dire(e.actif ? L("photoAnimee") : `${L("photoRefus")} ${recu.refus?.[0]?.raison ?? e.alertes.join(" ; ")}`);
+  };
+  u("appliquer").onclick = appliquerScene;
+  u("consigne").onclick = () => { appel("copier", { texte: consignePhoto(donnees.l, donnees.h, f.id) }); u("consigne").textContent = L("copiee"); };
+  u("analyser").onclick = async () => {
+    const image = donnees.image;
+    u("analyser").disabled = true;
+    dire(L("analyse"));
+    const r = await appel("photo.analyser", { image, consigne: consignePhoto(donnees.l, donnees.h, f.id) }).catch((e) => ({ erreur: String(e) }));
+    if (!dlg.open || donnees.image !== image || !u("analyser")?.isConnected) return;
+    u("analyser").disabled = false;
+    if (!r?.texte) return dire(r?.erreur ?? L("sansAgentPhoto"));
+    u("json").value = r.texte;
+    appliquerScene();
+  };
+  u("fermer").onclick = () => dlg.close();
+  dlg.addEventListener("close", defaire, { once: true });
   if (!dlg.open) dlg.showModal();
 }
 
