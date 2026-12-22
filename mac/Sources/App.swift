@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import WebKit
 
 struct Erreur: LocalizedError { let errorDescription: String?; init(_ m: String) { errorDescription = m } }
@@ -21,7 +22,7 @@ final class Fichiers: NSObject, WKURLSchemeHandler {
 }
 
 @main
-final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     private var fenetre: NSWindow!
     private var web: WKWebView!
     private let serveur = Serveur()
@@ -31,6 +32,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     private var branches: Set<String> = []
 
     static func main() {
+        signal(SIGPIPE, SIG_IGN) // un agent qui se ferme pendant l'envoi de la demande ne doit pas fermer l'appli
         let app = NSApplication.shared
         let d = App()
         app.delegate = d
@@ -45,6 +47,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "shadex")
         web = WKWebView(frame: .zero, configuration: c)
         web.navigationDelegate = self
+        web.uiDelegate = self
         web.setValue(false, forKey: "drawsBackground")
         if (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev") { web.isInspectable = true }
 
@@ -78,7 +81,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         verifierBranches()
     }
 
-    func applicationWillTerminate(_ n: Notification) { Agent.shared.arreter(); serveur.arreter() }
+    func applicationWillTerminate(_ n: Notification) { Agent.shared.arreter(); Agent.arreterAnalyse(); serveur.arreter() }
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows v: Bool) -> Bool {
         fenetre.makeKeyAndOrderFront(nil); return true
     }
@@ -141,6 +144,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
                   let consigne = a["consigne"] as? String else { return rendre(["erreur": L("err.agent")], nil) }
             Agent.analyser(image: image, consigne: consigne) { rendre($0, nil) }
             return
+        case "photo.arreter": Agent.arreterAnalyse()
         case "agent.lancer":
             if let demande = a["demande"] as? String, let dossier = a["dossier"] as? String, let id = a["effet"] as? String,
                d.applis.contains(where: { $0["dossier"] == dossier }) {
@@ -169,6 +173,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler d: @escaping (WKNavigationActionPolicy) -> Void) {
         d(a.request.url?.scheme == "shadex" ? .allow : .cancel)
+    }
+    /// Sans cette méthode, WebKit ignore le choix d'un fichier (« Ma photo »).
+    func webView(_ w: WKWebView, runOpenPanelWith o: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler fin: @escaping ([URL]?) -> Void) {
+        let p = NSOpenPanel()
+        p.allowedContentTypes = [.image]
+        p.beginSheetModal(for: fenetre) { r in fin(r == .OK ? p.urls : nil) }
     }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
 

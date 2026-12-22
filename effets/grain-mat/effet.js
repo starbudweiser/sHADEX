@@ -14,6 +14,7 @@ const cache = new Map();
 function texture(force, taille, clair) {
   const key = `${force}|${taille}|${clair}`;
   if (cache.has(key)) return cache.get(key);
+  if (cache.size >= 8) cache.delete(cache.keys().next().value); // un curseur glissé crée une image par cran
   const canvas = document.createElement("canvas");
   canvas.width = taille;
   canvas.height = taille;
@@ -39,10 +40,10 @@ export const effet = {
   nom: "Grain mat",
   famille: "matière",
   resume: "Un grain très fin et immobile sur les surfaces, comme du papier mat.",
-  role: "Ôter l'aspect « écran » des grands aplats sombres ou sable, sans rien animer. À peine visible, il se sent plus qu'il ne se voit.",
+  role: "Ôter l'aspect « écran » des grands aplats sombres (jamais en mode clair), sans rien animer. À peine visible, il se sent plus qu'il ne se voit.",
   usages: ["Fonds et barres latérales", "Cartes et panneaux", "Pages de lecture"],
   origine: "sHADEX",
-  themes: ["sombre", "clair"],
+  themes: ["sombre"],
   cibles: ["[data-fx-surface]"],
   parametres: [
     { cle: "force", nom: "Force du grain", type: "plage", min: 0, max: 40, pas: 1, defaut: 9 },
@@ -66,7 +67,8 @@ export const effet = {
     let theme = ctx.theme();
     const appliquer = () => {
       const t0 = performance.now();
-      racine.style.setProperty("--fx-grain", texture(r.force, r.taille, theme === "clair"));
+      // règle : jamais de grain en mode clair
+      racine.style.setProperty("--fx-grain", theme === "clair" ? "none" : texture(r.force, r.taille, false));
       racine.style.setProperty("--fx-grain-taille", `${r.taille}px`);
       ctx.compter(performance.now() - t0);
     };

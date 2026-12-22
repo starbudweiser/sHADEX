@@ -12,17 +12,20 @@ import { dessiner, oublier } from "./gl.js";
 export const TYPES = ["eau", "liquide", "surface", "filet", "caustique", "fenetre", "lumiere", "feuillage", "flamme", "reflet", "cache",
   "ciel", "herbe", "chaud", "sol", "pluie", "plan"];
 
+const ZONES = 64, POINTS = 1000, POINTS_AXE = 100;
+
 /** Nettoie une scène reçue de l'extérieur : garde les zones valides, dit pourquoi les autres sont écartées. */
 export function normaliserScene(brut) {
   const alertes = [], zones = [];
   const nombre = (v) => typeof v === "number" && Number.isFinite(v);
   const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const ligne = (l) => (Array.isArray(l) && l.every((p) => Array.isArray(p) && nombre(p[0]) && nombre(p[1])) ? l.map((p) => [borne(p[0]), borne(p[1])]) : null);
-  for (const [i, z] of (Array.isArray(brut?.zones) ? brut.zones : []).entries()) {
+  // une scène vient d'une IA ou d'un collage : au-delà de ces tailles, le calcul des masques figerait la fenêtre
+  const ligne = (l, max = POINTS) => (Array.isArray(l) && l.length <= max && l.every((p) => Array.isArray(p) && nombre(p[0]) && nombre(p[1])) ? l.map((p) => [borne(p[0]), borne(p[1])]) : null);
+  for (const [i, z] of (Array.isArray(brut?.zones) ? brut.zones.slice(0, ZONES) : []).entries()) {
     const points = ligne(z?.points);
     if (!TYPES.includes(z?.type)) { alertes.push(`zone ${i} : type inconnu « ${z?.type} »`); continue; }
     if (!points || points.length < 3) { alertes.push(`zone ${i} (${z.type}) : contour invalide`); continue; }
-    const axe = ligne(z.axe);
+    const axe = ligne(z.axe, POINTS_AXE);
     if (z.type === "plan" && !nombre(z.distance)) { alertes.push(`zone ${i} (plan) : distance manquante`); continue; }
     if (z.type === "filet" && (!axe || axe.length < 2)) { alertes.push(`zone ${i} (filet) : axe manquant`); continue; }
     zones.push({
@@ -37,6 +40,7 @@ export function normaliserScene(brut) {
       ...(ligne([z.impact]) && { impact: ligne([z.impact])[0] }),
     });
   }
+  if (brut?.zones?.length > ZONES) alertes.push(`${ZONES} zones au plus : les suivantes sont ignorées`);
   if (!zones.length && !alertes.length) alertes.push("aucune zone");
   return { version: 1, zones, alertes };
 }
@@ -163,7 +167,9 @@ function ecoulement(scene, l, h) {
     for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) b[y * l + x] = Math.max(b[y * l + x], Math.exp(-(((x - ix) ** 2) / (s * s) + ((y - iy) ** 2) / (s * s * 0.3))));
   }
   for (const z of filets) {
-    const a = reechantillonner(z.axe.map((p) => [p[0] * l, p[1] * h]), 2), n = a.length;
+    const trace = z.axe.map((p) => [p[0] * l, p[1] * h]);
+    const longueur = trace.reduce((s, p, i) => s + (i ? Math.hypot(p[0] - trace[i - 1][0], p[1] - trace[i - 1][1]) : 0), 0);
+    const a = reechantillonner(trace, Math.max(2, longueur / 1500)), n = a.length;
     const c = z.points.map((p) => [p[0] * l, p[1] * h]);
     const lisser = (v, k) => v.map((_, i) => { let q = 0, m = 0; for (let j = -k; j <= k; j++) if (v[i + j] !== undefined) { q += v[i + j]; m++; } return q / m; });
     const k = Math.min(8, n >> 2);

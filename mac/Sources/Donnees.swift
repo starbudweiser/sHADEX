@@ -23,7 +23,8 @@ final class Donnees {
     }
 
     func ecrire(_ objet: Any, _ nom: String) {
-        guard let d = try? JSONSerialization.data(withJSONObject: objet, options: [.prettyPrinted, .sortedKeys]) else { return }
+        // un objet refusé (NaN…) lève une exception Objective-C que `try?` n'attrape pas
+        guard JSONSerialization.isValidJSONObject(objet), let d = try? JSONSerialization.data(withJSONObject: objet, options: [.prettyPrinted, .sortedKeys]) else { return }
         try? d.write(to: dossier.appendingPathComponent(nom), options: .atomic)
     }
     func pref(_ cle: String, _ valeur: Any) { prefs[cle] = valeur; ecrire(prefs, "reglages.json") }

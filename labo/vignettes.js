@@ -15,7 +15,7 @@ const MOTS = { lancer: "LANCER", titre: "Titre", sans: "Sans", avec: "Avec" };
 const VUES = {
   "flou-arriere-plan": { html: panneau, force: { flou: 4, lumiere: 0.6, lumiereClair: 0.75 }, repos: (r) => r.setAttribute("data-fx-ouvert", "") },
   "profondeur-panneau": { html: panneau, force: { recul: 0.9, duree: 0.9, rebond: 0.45 }, repos: (r) => r.setAttribute("data-fx-ouvert", ""),
-    jouer: (r) => { r.removeAttribute("data-fx-ouvert"); setTimeout(() => r.setAttribute("data-fx-ouvert", ""), 450); } },
+    jouer: (r) => { r.removeAttribute("data-fx-ouvert"); clearTimeout(r.minuterie); r.minuterie = setTimeout(() => r.setAttribute("data-fx-ouvert", ""), 450); } },
   aurore: { html: `<div class="vg-entete" data-fx-entete><b data-mot="titre"></b></div>`, force: { intensite: 1, levee: 2200, hauteur: 150 } },
   "halo-curseur": { html: `<div class="vg-duo">${carte(0)}${carte(4)}</div>`, force: { fond: 0.2, force: 1, portee: 260 }, viser: [0.85, 0.7] },
   "relief-cartes": { html: carte(1), force: { angle: 16, perspective: 500, parallaxe: 18 }, viser: [0.92, 0.12] },

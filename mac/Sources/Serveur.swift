@@ -38,9 +38,9 @@ final class Serveur {
                 func entete(_ n: String) -> String? {
                     lignes.first { $0.lowercased().hasPrefix(n + ":") }.map { $0.dropFirst(n.count + 1).trimmingCharacters(in: .whitespaces) }
                 }
+                guard entete("authorization") == "Bearer \(self.jeton)" else { return self.repondre(c, "403 Forbidden", ["erreur": "jeton"]) }
                 let longueur = max(0, Int(entete("content-length") ?? "") ?? 0)
                 if tout.count - sep.upperBound >= longueur {
-                    guard entete("authorization") == "Bearer \(self.jeton)" else { return self.repondre(c, "403 Forbidden", ["erreur": "jeton"]) }
                     let j = (try? JSONSerialization.jsonObject(with: tout[sep.upperBound...])) as? [String: Any] ?? [:]
                     self.traiter(j["outil"] as? String ?? "", j["args"] as? [String: Any] ?? [:]) { r in
                         switch r {

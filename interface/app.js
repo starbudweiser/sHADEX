@@ -96,7 +96,7 @@ function reglagesVue(s, id = prefs.sel) {
   f.parametres.forEach((p) => {
     const v = reglages[f.id][p.cle];
     const type = p.type === "plage" ? "range" : p.type === "couleur" ? "color" : p.type === "choix" ? "select" : "checkbox";
-    const champ = type === "range" ? `<output>${v} ${p.unite ?? ""}</output><input type="range" min="${p.min}" max="${p.max}" step="${p.pas}" value="${v}">`
+    const champ = type === "range" ? `<output>${esc(v)} ${p.unite ?? ""}</output><input type="range" min="${p.min}" max="${p.max}" step="${p.pas}" value="${esc(v)}">`
       : type === "color" ? `<input type="color" value="${esc(v)}">`
       : type === "select" ? `<select>${(p.choix ?? []).map((c) => `<option ${c === v ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
       : `<input type="checkbox" ${v ? "checked" : ""}>`;
@@ -178,7 +178,9 @@ const VUES = {
     l.onscroll = () => { etat.defilListe = l.scrollTop; suite(); };
     l.scrollTop = etat.defilListe ?? 0;
     suite();
-    new ResizeObserver(suite).observe(l);
+    const taille = new ResizeObserver(suite);
+    taille.observe(l);
+    vivants.push({ detruire: () => taille.disconnect() });
     $(".droite", corps).append(reglagesVue(s), el(`<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">`), ficheVue());
     corps.append(dialogue());
     demontrer(s, prefs.sel);
@@ -402,8 +404,9 @@ function maPhoto(f) {
     if (!source) return dire(L("imageIllisible"));
     defaire();
     const k = Math.min(1, 1600 / Math.max(source.width, source.height));
-    const c = Object.assign(document.createElement("canvas"), { width: Math.round(source.width * k), height: Math.round(source.height * k) });
+    const c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(source.width * k)), height: Math.max(1, Math.round(source.height * k)) });
     c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+    source.close(); // l'image décodée peut peser des centaines de Mo
     donnees = { image: c.toDataURL("image/jpeg", 0.9), l: c.width, h: c.height };
     img.src = donnees.image;
     hote.style.display = "";
@@ -423,18 +426,18 @@ function maPhoto(f) {
   u("appliquer").onclick = appliquerScene;
   u("consigne").onclick = () => { appel("copier", { texte: consignePhoto(donnees.l, donnees.h, f.id) }); u("consigne").textContent = L("copiee"); };
   u("analyser").onclick = async () => {
-    const image = donnees.image;
-    u("analyser").disabled = true;
+    const image = donnees.image, bouton = u("analyser");
+    bouton.disabled = true;
     dire(L("analyse"));
     const r = await appel("photo.analyser", { image, consigne: consignePhoto(donnees.l, donnees.h, f.id) }).catch((e) => ({ erreur: String(e) }));
-    if (!dlg.open || donnees.image !== image || !u("analyser")?.isConnected) return;
-    u("analyser").disabled = false;
+    if (!dlg.open || donnees.image !== image || !bouton.isConnected) return;
+    bouton.disabled = false;
     if (!r?.texte) return dire(r?.erreur ?? L("sansAgentPhoto"));
     u("json").value = r.texte;
     appliquerScene();
   };
   u("fermer").onclick = () => dlg.close();
-  dlg.addEventListener("close", defaire, { once: true });
+  dlg.addEventListener("close", () => { defaire(); appel("photo.arreter"); }, { once: true });
   if (!dlg.open) dlg.showModal();
 }
 
@@ -537,7 +540,7 @@ function rendre() {
     b.onclick = () => { etat.cascade = b.dataset.v === "B" && prefs.vue !== "B"; etat.fiche = false; garder("vue", b.dataset.v); rendre(); };
   });
   $(".theme", fen).onclick = () => { garder("theme", theme === "dark" ? "light" : "dark"); rendre(); };
-  $("[data-reglages]", fen).onclick = () => { etat.feuille = true; rendre(); };
+  $("[data-reglages]", fen).onclick = () => { etat.feuille = true; rafraichir("etat"); };
   const bandeau = $(".bandeau", fen);
   bandeau.onmousedown = (e) => { if (e.button === 0 && !e.target.closest("button")) appel(e.detail === 2 ? "zoomFenetre" : "glisser"); };
   VUES[prefs.vue === "B" ? "B" : "A"]();
@@ -557,7 +560,7 @@ window.sx = {
   },
   effet(id, valeurs) { if (reglages[id]) { Object.assign(reglages[id], valeurs); rendre(); } },
   choisir(id) { if (brut.some((f) => f.id === id)) { garder("sel", id); garder("vue", "A"); rendre(); } },
-  ouvrirReglages() { etat.feuille = true; rendre(); },
+  ouvrirReglages() { etat.feuille = true; rafraichir("etat"); } /* agents déjà branchés : vérifiés après le démarrage */,
   zoom(z) { prefs.zoom = z; rendre(); },
   reglages: () => reglages,
 };

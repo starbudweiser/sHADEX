@@ -29,14 +29,15 @@ func envoyer(_ outil: String, _ args: [String: Any]) throws -> Any {
 
 /// Appelle l'appli, en la démarrant en arrière-plan (sans prendre le focus) si besoin.
 func appeler(_ outil: String, _ args: [String: Any]) throws -> Any {
-    do { return try envoyer(outil, args) } catch is URLError {
+    // seule une appli absente se relance : un délai dépassé ne doit pas renvoyer la même demande
+    do { return try envoyer(outil, args) } catch let e as URLError where e.code == .cannotConnectToHost {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         p.arguments = ["-g", appli.path]
         try p.run(); p.waitUntilExit()
         for _ in 0..<40 {
             Thread.sleep(forTimeInterval: 0.25)
-            do { return try envoyer(outil, args) } catch is URLError {}
+            do { return try envoyer(outil, args) } catch let e as URLError where e.code == .cannotConnectToHost {}
         }
         throw Panne(errorDescription: "sHADEX ne répond pas")
     }

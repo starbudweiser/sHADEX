@@ -23,6 +23,17 @@ final class Agent {
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
+    /// Envoie la demande sans bloquer la fenêtre ; si l'agent s'est déjà fermé, c'est sa sortie qui explique pourquoi.
+    private static func ecrire(_ texte: String, _ entree: Pipe) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            try? entree.fileHandleForWriting.write(contentsOf: Data(texte.utf8))
+            try? entree.fileHandleForWriting.close()
+        }
+    }
+
+    private static var analyse: Process? // fil principal seulement
+    static func arreterAnalyse() { analyse?.terminate(); analyse = nil }
+
     /// L'agent regarde une copie de l'image, en lecture seule, et rend son texte (le JSON des zones).
     static func analyser(image: Data, consigne: String, fin: @escaping ([String: Any]) -> Void) {
         let claude = executable("claude")
@@ -43,15 +54,15 @@ final class Agent {
                 p.environment = env
                 p.standardInput = entree; p.standardOutput = sortie; p.standardError = FileHandle.nullDevice
                 try p.run()
-                entree.fileHandleForWriting.write(Data("L'image est le fichier photo.jpg du dossier courant.\n\(consigne)".utf8))
-                try entree.fileHandleForWriting.close()
+                DispatchQueue.main.async { if p.isRunning { arreterAnalyse(); analyse = p } }
+                ecrire("L'image est le fichier photo.jpg du dossier courant.\n\(consigne)", entree)
             } catch { return DispatchQueue.main.async { fin(["erreur": error.localizedDescription]) } }
             let delai = DispatchWorkItem { p.terminate() }
             DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: delai)
             let texte = String(data: sortie.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
             p.waitUntilExit(); delai.cancel()
             let ok = p.terminationStatus == 0 && texte.contains("{")
-            DispatchQueue.main.async { fin(ok ? ["texte": texte] : ["erreur": texte.isEmpty ? L("err.agent") : String(texte.suffix(300))]) }
+            DispatchQueue.main.async { if analyse === p { analyse = nil }; fin(ok ? ["texte": texte] : ["erreur": texte.isEmpty ? L("err.agent") : String(texte.suffix(300))]) }
         }
     }
 
@@ -148,8 +159,7 @@ final class Agent {
         do {
             try p.run()
             processus = p
-            entree.fileHandleForWriting.write(Data(texte.utf8))
-            try entree.fileHandleForWriting.close()
+            Self.ecrire(texte, entree)
         } catch { echec(error.localizedDescription) }
     }
 

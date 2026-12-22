@@ -40,6 +40,7 @@ function programme(fragment) {
   gl.attachShader(p, compiler(gl.FRAGMENT_SHADER, fragment));
   gl.bindAttribLocation(p, 0, "p");
   gl.linkProgram(p);
+  gl.getAttachedShaders(p).forEach((s) => gl.deleteShader(s)); // le programme lié n'en a plus besoin
   const ok = gl.getProgramParameter(p, gl.LINK_STATUS) ? { p, lieux: new Map() } : null;
   programmes.set(fragment, ok);
   return ok;
