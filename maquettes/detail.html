@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sHADEX — maquettes détaillées</title>
+<link rel="stylesheet" href="../labo/scene.css">
+<link rel="stylesheet" href="maquettes.css">
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<div class="outils">
+  <div class="choix etats"><span>Écran</span></div>
+  <div class="choix" data-k="design" hidden><button data-v="mat">Flat Mat</button></div>
+  <div class="choix" data-k="theme"><span>Thème</span><button data-v="dark">Sombre</button><button data-v="light">Sable</button></div>
+  <label class="rayon" hidden><input type="range" value="18"><output></output></label>
+</div>
+<p class="legende"></p>
+<div class="fen"></div>
+<dialog class="utiliser">
+  <h3>Utiliser dans…</h3>
+  <label>Application<select data-u="appli"></select></label>
+  <label>Pour faire quoi<input data-u="but" placeholder="ex. derrière la fenêtre de confirmation"></label>
+  <textarea data-u="texte" readonly rows="8"></textarea>
+  <div class="acts"><button class="b" data-u="fermer">Fermer</button><button class="b" data-u="copier">Copier la demande</button><button class="b pri" data-u="confier">Confier à l'agent</button></div>
+</dialog>
+<script type="module" src="detail.js"></script>
+</body>
+</html>

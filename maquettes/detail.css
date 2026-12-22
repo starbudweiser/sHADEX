@@ -1,0 +1,46 @@
+.fen{width:1160px;height:720px;max-width:none;position:relative}
+.fen.reduit{width:900px;height:560px}
+.fen.reduit .atelier{grid-template-columns:190px minmax(0,1fr) 230px}
+.fen.reduit .sc-side{display:none}
+.outils .etats{flex-wrap:wrap;justify-content:center}
+.etats button{border-radius:8px!important;margin:2px}
+.legende{max-width:900px}
+dialog.utiliser{border-radius:13px}
+dialog select,dialog input,dialog textarea{border-radius:10px}
+
+.voile{position:absolute;inset:52px 0 0;background:var(--scrim);z-index:20;display:flex;justify-content:center;align-items:flex-start}
+.feuille{margin-top:20px;width:640px;max-height:calc(100% - 40px);overflow:auto;background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:13px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:20px}
+.feuille h2{margin:0 0 14px;font-size:19px;color:var(--text-strong)}
+.groupe{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px}
+.ligne{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border)}
+.ligne:last-child{border-bottom:0}.ligne>span:first-child{flex:1}
+.ligne small{display:block;color:var(--text-muted)}
+.ligne select{background:var(--control);border:0;border-radius:8px;padding:4px 10px}
+.ligne .b{width:112px}
+.inter{width:38px;height:22px;border-radius:999px;background:var(--success);position:relative}.inter::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#f3ead8;right:2px;top:2px}
+.pied{display:flex;justify-content:flex-end;gap:8px}.pied .b{min-width:112px}
+
+.echange{position:absolute;left:250px;right:292px;bottom:64px;z-index:6;background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:13px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:14px;display:flex;flex-direction:column;gap:10px}
+.demande{align-self:flex-end;background:var(--surface-selected);border-radius:12px;padding:7px 12px;max-width:80%}
+.bloc{border-radius:12px;padding:12px;background:var(--control)}
+.bloc b{color:var(--text-strong)}.bloc p{margin:4px 0 0;color:var(--text-muted)}
+.bloc.attente{background:color-mix(in srgb,var(--action) 24%,var(--surface))}
+.bloc.attente p{color:var(--text)}
+.bloc.attente .barre i{background:var(--action)}
+.bloc.erreur{background:var(--danger-bg)}.bloc.erreur p{color:var(--text)}
+.barre{height:6px;border-radius:999px;background:var(--bg-sunken);margin-top:10px;overflow:hidden}.barre i{display:block;height:100%;width:45%;background:var(--accent-fill)}
+.fichiers{margin:8px 0 0;padding:0;list-style:none;font:11.5px/1.7 var(--font-mono)}
+
+.menu{position:absolute;left:20px;top:44px;z-index:30;width:250px;padding:5px;background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.menu div{display:flex;justify-content:space-between;padding:4px 10px;border-radius:6px}
+.menu div span{color:var(--text-muted)}.menu div.on{background:var(--accent-fill);color:var(--on-accent-fill)}.menu div.on span{color:inherit}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 8px}
+.titre h1{white-space:nowrap}
+.fen.reduit .titre small{display:none}
+
+/* conversation façon Messages : un fond par interlocuteur */
+.demande{background:color-mix(in srgb,var(--success) 30%,var(--surface));color:var(--text-strong);border-radius:18px 18px 4px 18px}
+.bloc{align-self:flex-start;width:86%;border-radius:18px 18px 18px 4px}
+.ia .rep{background:var(--control);color:var(--text);border-radius:18px 18px 18px 4px;padding:6px 12px}
+dialog .b,.outils .b{border-radius:8px}
+dialog.utiliser .b{border-radius:8px}

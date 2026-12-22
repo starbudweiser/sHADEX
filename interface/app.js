@@ -1,0 +1,390 @@
+/* sHADEX : vues Atelier et Catalogue. La coque Swift garde les données et pilote les agents. */
+import { chargerCatalogue } from "../effets/catalogue.js";
+import { creerMoteur, reglagesParDefaut } from "../labo/moteur.js";
+import { creerVignette } from "../labo/vignettes.js";
+import { L, LANGUES, choisirLangue, famille } from "./i18n.js";
+
+const natif = window.webkit?.messageHandlers?.shadex;
+const appel = (cmd, args = {}) => (natif ? natif.postMessage({ cmd, args }) : Promise.resolve(null));
+const PT = { flou: "#8fb3e0", transition: "#a894f0", shader: "#8fd0b4", "lumière": "#e8c87a", "relief 3D": "#e2a0b8", particules: "#e8a57a", "matière": "#b7ad98", retour: "#9fcf9a" };
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fen = $(".fen"), dlg = $(".utiliser");
+const systemeClair = matchMedia("(prefers-color-scheme: light)");
+const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error(f.id, f.erreur));
+const TEXTES = await import("../effets/textes.js").then((m) => m.TEXTES).catch(() => ({}));
+let natifEtat = (await appel("etat")) ?? {};
+const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
+if (!LANGUES.includes(prefs.langue)) prefs.langue = "en";
+
+const reglages = Object.fromEntries(brut.map((f) => [f.id, { ...reglagesParDefaut(f), ...natifEtat.effets?.[f.id] }]));
+const etat = { fiche: false, reduite: false, defil: 0, jouer: false, cascade: false, feuille: false, agent: null };
+let vivants = [], cat = brut;
+
+/* fiche d'un effet dans la langue choisie (le français est la source) */
+function traduire() {
+  choisirLangue(prefs.langue);
+  const t = TEXTES[prefs.langue];
+  cat = brut.map((f) => {
+    const x = f.textes?.[prefs.langue] ?? t?.[f.id];
+    return !x ? f : { ...f, ...x, cout: { ...f.cout, ...x.cout }, parametres: f.parametres.map((p) => ({ ...p, nom: x.parametres?.[p.cle] ?? p.nom })) };
+  });
+}
+const fx = (id = prefs.sel) => cat.find((f) => f.id === id) ?? cat[0];
+const garder = (k, v) => { prefs[k] = v; appel("pref", { cle: k, valeur: v }); };
+let attente = {};
+function garderEffet(id) {
+  clearTimeout(attente[id]);
+  attente[id] = setTimeout(() => appel("effet", { id, valeurs: reglages[id] }), 250);
+}
+
+const mots = () => ({ lancer: L("mLancer"), titre: L("mTitre"), sans: L("mSans"), avec: L("mAvec") });
+const nettoyer = () => { vivants.forEach((m) => m.detruire()); vivants = []; };
+
+/* essai d'un effet : un seul objet, sans fausse interface autour */
+const A_PANNEAU = ["flou-arriere-plan", "profondeur-panneau"];
+function scene(hote, id) {
+  const g = creerVignette(hote, fx(id), reglages[id], mots(), { grande: true });
+  vivants.push(g.moteur);
+  const ouvrir = (oui) => g.racine.toggleAttribute("data-fx-ouvert", oui);
+  if (A_PANNEAU.includes(id)) g.racine.onclick = () => ouvrir(!g.racine.hasAttribute("data-fx-ouvert"));
+  return { ...g, ouvrir };
+}
+function demontrer(s, id) {
+  if (!A_PANNEAU.includes(id)) return s.jouer();
+  s.ouvrir(false);
+  setTimeout(() => s.ouvrir(true), 420);
+}
+
+function liste(surChoix) {
+  const n = el(`<div class="liste"></div>`);
+  const clair = document.documentElement.dataset.theme === "light";
+  cat.forEach((f) => {
+    const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}"><i class="pastille"></i>${esc(f.nom)}<span class="tag">${clair && !f.themes.includes("clair") ? L("sombreSeul") : f.statut ? L("valide") : ""}</span></button>`);
+    b.onclick = () => surChoix(f.id);
+    n.append(b);
+  });
+  return n;
+}
+
+function reglagesVue(s, id = prefs.sel) {
+  const f = fx(id);
+  const n = el(`<div><p class="h">${L("reglagesDe")} · ${esc(f.nom)}</p></div>`);
+  f.parametres.forEach((p) => {
+    const v = reglages[f.id][p.cle];
+    const type = p.type === "plage" ? "range" : p.type === "couleur" ? "color" : p.type === "choix" ? "select" : "checkbox";
+    const champ = type === "range" ? `<output>${v} ${p.unite ?? ""}</output><input type="range" min="${p.min}" max="${p.max}" step="${p.pas}" value="${v}">`
+      : type === "color" ? `<input type="color" value="${esc(v)}">`
+      : type === "select" ? `<select>${(p.choix ?? []).map((c) => `<option ${c === v ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
+      : `<input type="checkbox" ${v ? "checked" : ""}>`;
+    const r = el(`<label class="reg"><span>${esc(p.nom)}</span>${champ}</label>`);
+    const i = $("input,select", r);
+    i.oninput = () => {
+      const val = type === "range" ? Number(i.value) : type === "checkbox" ? i.checked : i.value;
+      reglages[f.id][p.cle] = val;
+      if (type === "range") $("output", r).textContent = `${val} ${p.unite ?? ""}`;
+      s.moteur.regler(f.id, { [p.cle]: val });
+      garderEffet(f.id);
+    };
+    n.append(r);
+  });
+  const acts = el(`<div class="actions"><button class="b">${L("defaut")}</button><button class="b">${L("rejouer")}</button><button class="b pri">${L("utiliser")}</button></div>`);
+  const [d, j, u] = acts.children;
+  d.onclick = () => { reglages[f.id] = reglagesParDefaut(f); s.moteur.regler(f.id, reglages[f.id]); garderEffet(f.id); n.replaceWith(reglagesVue(s, id)); };
+  j.onclick = () => demontrer(s, f.id);
+  u.onclick = () => utiliser(f);
+  n.append(acts);
+  return n;
+}
+
+function ficheVue(f = fx()) {
+  const themes = f.themes.map((t) => L(t === "clair" ? "clair" : "sombreMin")).join(` ${L("et")} `);
+  return el(`<div class="fiche"><p class="h">${L("fiche")} · ${f.id}</p><p>${esc(f.role)}</p><dl>
+<dt>${L("famille")}</dt><dd>${famille(f.famille)} · ${themes}</dd>
+<dt>${L("repos")}</dt><dd>${esc(f.cout.repos)}</dd><dt>${L("action")}</dt><dd>${esc(f.cout.actif)}</dd><dt>${L("gpu")}</dt><dd>${esc(f.cout.gpu)}</dd>
+<dt>${L("mouvement")}</dt><dd>${esc(f.mouvementReduit)}</dd></dl></div>`);
+}
+
+function dialogue() {
+  const n = el(`<form class="ia"><input placeholder="${esc(L("demander"))}"><button class="b pri">${L("envoyer")}</button></form>`);
+  n.onsubmit = (e) => {
+    e.preventDefault();
+    const texte = $("input", n).value.trim();
+    if (texte) utiliser(fx(), texte);
+  };
+  return n;
+}
+const titre = (t, sous) => el(`<div class="titre"><h1>${esc(t)}</h1><small>${esc(sous)}</small><span class="sp"></span></div>`);
+
+/* sHADEX s'applique ses propres effets, avec les réglages en cours. */
+function arriver(panneau, fond) {
+  if (reduit() || prefs.arrivee === "sans") return;
+  const r = reglages["profondeur-panneau"], rebond = prefs.arrivee === "rebond";
+  panneau.animate([{ transform: "translateY(100%)" }, { transform: "none" }], {
+    duration: rebond ? r.duree * 1000 : 280, easing: rebond ? `cubic-bezier(.17,${1 + r.rebond},.32,1)` : "cubic-bezier(.2,.9,.25,1)",
+  });
+  if (!rebond) return;
+  fond.style.transformOrigin = "50% 0";
+  fond.animate([{ transform: "none" }, { transform: `scale(${r.recul})`, offset: 0.4 }, { transform: "none" }], { duration: r.duree * 1500, easing: "ease-out" });
+}
+function cascader(grille) {
+  if (reduit() || !prefs.cascadeUI) return;
+  const r = reglages["entree-cascade"];
+  [...grille.children].forEach((v, i) =>
+    v.animate([{ opacity: 0, transform: `translateY(${r.distance}px)` }, { opacity: 1, transform: "none" }], {
+      duration: r.duree * 1000, delay: Math.min(i, r.plafond) * r.pas, easing: "cubic-bezier(.2,.9,.25,1)", fill: "backwards",
+    }));
+}
+
+const VUES = {
+  A() {
+    const t = titre(fx().nom, fx().resume);
+    const corps = el(`<div class="atelier"><div class="pan gauche"><p class="h">${L("effets")} · ${cat.length}</p></div><div class="scene"><div class="hote"></div></div><div class="pan droite"></div></div>`);
+    fen.append(t, corps);
+    const s = scene($(".hote", corps), prefs.sel);
+    $(".gauche", corps).append(liste((id) => { garder("sel", id); rendre(); }));
+    $(".droite", corps).append(reglagesVue(s), el(`<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">`), ficheVue());
+    corps.append(dialogue());
+    demontrer(s, prefs.sel);
+  },
+  B() {
+    const t = titre(L("catalogue"), L("catSous", cat.length));
+    const corps = el(`<div class="catalogue"><div class="grille"></div></div>`);
+    fen.append(t, corps);
+    const grille = $(".grille", corps);
+    cat.forEach((f) => {
+      const v = el(`<div class="vig ${etat.fiche && f.id === prefs.sel ? "on" : ""}" tabindex="0"><div class="scene"><div class="hote"></div></div><div class="txt"><b>${esc(f.nom)}</b><span>${esc(f.resume)}</span></div></div>`);
+      grille.append(v);
+      const g = creerVignette($(".hote", v), f, reglages[f.id], mots());
+      vivants.push(g.moteur);
+      v.onpointerenter = g.jouer;
+      v.onpointerleave = g.reposer;
+      v.onclick = () => { etat.jouer = !etat.fiche; etat.fiche = true; etat.reduite = false; garder("sel", f.id); rendre(); };
+      v.onkeydown = (e) => { if (e.key === "Enter") v.onclick(); };
+    });
+    corps.append(dialogue());
+    if (etat.fiche) {
+      const p = el(`<div class="monte"><div class="scene"><div class="hote"></div></div><div class="pan"></div><div class="pan"></div></div>`);
+      grille.after(p);
+      const barre = el(`<div class="poignee" title="${esc(L("poignee"))}"><b>${esc(fx().nom)}</b><label class="arrivee">${L("arrivee")} <select><option value="rebond">${L("profondeur")}</option><option value="simple">${L("glissement")}</option><option value="sans">${L("sansAnim")}</option></select></label><button class="b">${L("rejouer")}</button><button class="b">${L(etat.reduite ? "agrandir" : "reduire")}</button><button class="b">${L("fermer")}</button></div>`);
+      const [rejouer, plier, fermer] = barre.querySelectorAll("button");
+      const choix = $("select", barre);
+      choix.value = prefs.arrivee;
+      choix.onchange = () => { garder("arrivee", choix.value); arriver(p, grille); };
+      rejouer.onclick = () => arriver(p, grille);
+      plier.onclick = () => { etat.reduite = !etat.reduite; rendre(); };
+      fermer.onclick = () => { etat.fiche = false; rendre(); };
+      barre.onpointerdown = (e) => {
+        if (e.target.closest("button,label") || etat.reduite) return;
+        const y = e.clientY, h = p.offsetHeight, max = corps.offsetHeight - 180;
+        barre.setPointerCapture(e.pointerId);
+        barre.onpointermove = (m) => { prefs.haut = Math.round(Math.min(max, Math.max(180, h + y - m.clientY))); p.style.height = `${prefs.haut}px`; };
+        barre.onpointerup = () => { barre.onpointermove = null; garder("haut", prefs.haut); };
+      };
+      p.prepend(barre);
+      p.classList.toggle("reduite", etat.reduite);
+      if (!etat.reduite) {
+        p.style.height = `${Math.min(prefs.haut, corps.offsetHeight - 180)}px`;
+        const s = scene($(".hote", p), prefs.sel);
+        const [, , r, fi] = p.children;
+        r.append(reglagesVue(s));
+        fi.append(ficheVue());
+        demontrer(s, prefs.sel);
+      }
+      if (etat.jouer) { etat.jouer = false; arriver(p, grille); }
+    }
+    grille.scrollTop = etat.defil;
+    if (etat.cascade) { etat.cascade = false; cascader(grille); }
+  },
+};
+
+/* ---------- conversation avec l'agent ---------- */
+function echangeVue() {
+  const a = etat.agent;
+  if (!a) return null;
+  const n = el(`<div class="echange"><div class="fils"><div class="demande">${esc(a.demande)}</div></div></div>`);
+  const fils = $(".fils", n);
+  const pied = (...b) => { const p = el(`<div class="pied"></div>`); b.forEach(([txt, pri, f]) => { const x = el(`<button class="b ${pri ? "pri" : ""}">${esc(txt)}</button>`); x.onclick = f; p.append(x); }); n.append(p); };
+  const fermer = () => { etat.agent = null; rendre(); };
+  const bloc = (classe, h) => fils.append(el(`<div class="bloc ${classe}">${h}</div>`));
+  if (a.phase === "attente") {
+    bloc("attente", `<b>${esc(L("lit", a.appli))}</b><p>${esc(a.etape || L("preparation"))}</p><div class="barre va"><i></i></div>`);
+    pied([L("arreter"), false, () => { appel("agent.arreter"); fermer(); }]);
+  } else if (a.phase === "accord") {
+    const f = a.fichiers.map((x) => `${esc(x.chemin)} · ${x.nouveau ? L("nouveau") : L("lignes", x.plus, x.moins)}`).join("\n");
+    bloc("", `<b>${esc(L("aModifier", a.fichiers.length, a.appli))}</b><p>${L("rienChange")}</p><pre>${f}</pre>${a.resume ? `<p>${esc(a.resume.replace(/[`*]/g, ""))}</p>` : ""}`);
+    pied([L("refuser"), false, () => { appel("agent.refuser"); fermer(); }], [L("appliquer"), true, () => appel("agent.appliquer")]);
+  } else if (a.phase === "applique") {
+    bloc("", `<b>${esc(L("applique", a.appli))}</b>`);
+    pied([L("annulerChg"), false, () => appel("agent.annuler")], [L("termine"), true, fermer]);
+  } else if (a.phase === "annule" || a.phase === "vide") {
+    bloc("", `<b>${L(a.phase === "annule" ? "annule" : "aucunChg")}</b>${a.resume ? `<p>${esc(a.resume)}</p>` : ""}`);
+    pied([L("termine"), true, fermer]);
+  } else {
+    bloc("erreur", a.phase === "sansAgent" ? `<b>${L("aucunAgent")}</b><p>${L("aucunAgentTxt")}</p>` : `<b>${L("echec")}</b><p>${esc(a.message)}</p>`);
+    pied([L("copier"), false, () => appel("copier", { texte: a.demande })], [L("fermer"), true, fermer]);
+  }
+  return n;
+}
+
+/* ---------- feuille « Utiliser dans… » ---------- */
+function utiliser(f, libre) {
+  const applis = natifEtat.applis ?? [];
+  dlg.innerHTML = `<h3>${L("utiliser")}</h3>
+<label>${L("application")}<select data-u="appli">${applis.map((a) => `<option value="${esc(a.dossier)}">${esc(a.nom)}</option>`).join("")}<option value="+">${L("ajouterAppli")}</option></select></label>
+<label>${L("pourQuoi")}<input data-u="but" placeholder="${esc(L("exBut"))}" value="${esc(libre)}"></label>
+<textarea data-u="texte" readonly rows="8"></textarea>
+<div class="acts"><button class="b" data-u="fermer">${L("fermer")}</button><button class="b" data-u="copier">${L("copier")}</button><button class="b pri" data-u="confier">${L("confier")}</button></div>`;
+  const u = (k) => $(`[data-u="${k}"]`, dlg);
+  const sel = u("appli");
+  if (prefs.appli && applis.some((a) => a.dossier === prefs.appli)) sel.value = prefs.appli;
+  const appli = () => applis.find((a) => a.dossier === sel.value);
+  const composer = () => {
+    u("texte").value = L("demandeTexte", f.nom, f.id, f.version, appli()?.nom ?? "…", u("but").value ? L("pour") + u("but").value : "", JSON.stringify(reglages[f.id]));
+    u("confier").disabled = !appli();
+    u("confier").title = appli() ? "" : L("choisirAppli");
+  };
+  sel.onchange = async () => {
+    if (sel.value === "+") {
+      const r = await appel("ajouterAppli");
+      if (r?.applis) natifEtat.applis = r.applis;
+      if (r?.choisie) prefs.appli = r.choisie;
+      dlg.close();
+      utiliser(f, u("but").value);
+      return;
+    }
+    garder("appli", sel.value);
+    composer();
+  };
+  u("but").oninput = composer;
+  composer();
+  u("fermer").onclick = () => dlg.close();
+  u("copier").onclick = () => { appel("copier", { texte: u("texte").value }); u("copier").textContent = L("copiee"); };
+  u("confier").onclick = () => {
+    const a = appli();
+    if (!a) return;
+    dlg.close();
+    const demande = u("texte").value;
+    etat.agent = { phase: "attente", demande, appli: a.nom };
+    appel("agent.lancer", { demande, dossier: a.dossier, effet: f.id });
+    rendre();
+  };
+  if (!dlg.open) dlg.showModal();
+  if (sel.value === "+") sel.selectedIndex = -1;
+}
+
+/* ---------- feuille des réglages ---------- */
+function feuilleReglages() {
+  const select = (k, options) => `<select data-p="${k}">${options.map(([v, t]) => `<option value="${v}" ${String(prefs[k]) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+  const inter = (k) => `<button class="inter ${prefs[k] ? "oui" : ""}" role="switch" aria-checked="${!!prefs[k]}" data-i="${k}"></button>`;
+  const ligne = (nom, sous, ctl) => `<div class="ligne"><span>${esc(nom)}${sous ? `<small>${esc(sous)}</small>` : ""}</span>${ctl}</div>`;
+  const agents = (natifEtat.agents ?? []).map((a) => ligne(a.nom, L(a.trouve ? "trouve" : "absent"), a.trouve ? `<button class="b ${a.branche ? "" : "pri"}" data-a="${a.id}">${L(a.branche ? "retirer" : "connecter")}</button>` : "")).join("");
+  const n = el(`<div class="voile"><div class="feuille" role="dialog"><h2>${L("reglagesTitre")}</h2>
+<div class="groupe">${ligne(L("theme"), "", select("theme", [["auto", L("auto")], ["dark", L("sombre")], ["light", L("sable")]]))}
+${ligne(L("langue"), "", select("langue", [["fr", "Français"], ["en", "English"], ["es", "Español"], ["it", "Italiano"]]))}
+${ligne(L("police"), "", inter("police"))}
+${ligne(L("logo"), "", inter("logo"))}
+${ligne(L("cascadeUI"), "", inter("cascadeUI"))}
+${ligne(L("arriveeFiche"), "", select("arrivee", [["rebond", L("profondeur")], ["simple", L("glissement")], ["sans", L("sansAnim")]]))}
+${ligne(L("tailleTexte"), "", select("texte", [100, 115, 130, 150].map((v) => [v, `${v} %`])))}
+${ligne(L("tailleUI"), "⌥+ / ⌥− / ⌥0", select("zoom", [90, 100, 110, 125, 150].map((v) => [v, `${v} %`])))}</div>
+<div class="groupe">${agents}${ligne(L("autreAgent"), L("autreAgentTxt"), `<button class="b" data-conf>${L("copierConf")}</button>`)}${ligne(L("commande"), "~/.local/bin/shadex", `<button class="b" data-cli>${L(natifEtat.cli ? "retirer" : "installer")}</button>`)}${ligne(L("accord"), "", inter("accord"))}</div>
+<div class="groupe">${ligne(L("majAuto"), "", inter("majAuto"))}${ligne(`sHADEX ${natifEtat.version ?? ""}`, "", `<button class="b" data-maj>${L("verifier")}</button>`)}${ligne(L("aPropos"), "", `<button class="b" data-apropos>${L("ouvrir")}</button>`)}</div>
+<div class="pied"><button class="b pri" data-fin>${L("termine")}</button></div></div></div>`);
+  n.querySelectorAll("[data-p]").forEach((s) => (s.onchange = () => { const k = s.dataset.p; garder(k, ["texte", "zoom"].includes(k) ? Number(s.value) : s.value); rendre(); }));
+  n.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { garder(b.dataset.i, !prefs[b.dataset.i]); rendre(); if (b.dataset.i === "logo") jouerLogo(); }));
+  n.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => { b.disabled = true; await rafraichir("brancher", { id: b.dataset.a }); }));
+  $("[data-conf]", n).onclick = (e) => { appel("copierConfig"); e.target.textContent = L("copiee"); };
+  $("[data-cli]", n).onclick = () => rafraichir("cli");
+  $("[data-apropos]", n).onclick = () => appel("aPropos");
+  $("[data-maj]", n).onclick = () => appel("maj");
+  $("[data-fin]", n).onclick = () => { etat.feuille = false; rendre(); };
+  return n;
+}
+async function rafraichir(cmd, args) {
+  const r = await appel(cmd, args);
+  if (r) natifEtat = { ...natifEtat, ...r };
+  rendre();
+}
+
+/* ---------- logo ---------- */
+/* un passage court, un effet tiré au hasard ; entre deux passages rien ne tourne */
+const DOUX = "cubic-bezier(.3,.1,.2,1)";
+const lettres = () => [...fen.querySelectorAll(".nom > *")];
+const enVague = (images, duree = 620, pas = 70) => lettres().forEach((l, i) => l.animate(images, { duration: duree, delay: i * pas, easing: DOUX }));
+const EFFETS_LOGO = [
+  () => enVague([{ transform: "none" }, { transform: "translateY(-3px)" }, { transform: "none" }]),
+  () => enVague([{}, { color: "var(--m)" }, {}], 700, 90),
+  () => enVague([{ filter: "blur(0)", opacity: 1 }, { filter: "blur(3px)", opacity: 0.35 }, { filter: "blur(0)", opacity: 1 }], 800, 55),
+  () => enVague([{ transform: "none" }, { transform: "rotateX(360deg)" }], 800, 80),
+  () => lettres().forEach((l, i) => l.animate([{ transform: "none" }, { transform: `translateX(${(i - 2.5) * 1.6}px)` }, { transform: "none" }], { duration: 1400, easing: DOUX })),
+  () => enVague([{}, { color: PT.shader, offset: 0.35 }, { color: PT["lumière"], offset: 0.65 }, {}], 900, 80),
+];
+let dernierLogo = -1, minuterieLogo = 0;
+function jouerLogo() {
+  clearTimeout(minuterieLogo);
+  if (!prefs.logo || reduit()) return;
+  if (!document.hidden) {
+    let i;
+    do i = Math.floor(Math.random() * EFFETS_LOGO.length); while (i === dernierLogo);
+    dernierLogo = i;
+    EFFETS_LOGO[i]();
+  }
+  minuterieLogo = setTimeout(jouerLogo, 20000 + Math.random() * 25000);
+}
+
+/* ---------- rendu ---------- */
+/* le texte grandit seul (mise à jour des tailles calculées), l'interface entière passe par pageZoom */
+function grossirTexte() {
+  const k = prefs.texte / 100;
+  if (k === 1) return;
+  const tailles = [...fen.querySelectorAll("*")].filter((e) => !e.closest(".scene")).map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]);
+  tailles.forEach(([e, t]) => (e.style.fontSize = `${t * k}px`));
+}
+function rendre() {
+  etat.defil = $(".grille")?.scrollTop ?? etat.defil;
+  traduire();
+  nettoyer();
+  const theme = prefs.theme === "auto" ? (systemeClair.matches ? "light" : "dark") : prefs.theme;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = prefs.langue;
+  fen.classList.toggle("lisible", !!prefs.police);
+  fen.classList.toggle("cat", prefs.vue === "B");
+  fen.innerHTML = `<div class="bandeau"><span class="nom" aria-label="sHADEX">${[..."sHADEX"].map((c, i) => (i ? `<i aria-hidden="true">${c}</i>` : `<em aria-hidden="true">${c}</em>`)).join("")}</span><span class="sp"></span><span class="bascule"><button data-v="A">${L("atelier")}</button><button data-v="B">${L("catalogue")}</button></span><span class="sp"></span><button class="b theme">${theme === "dark" ? `☀︎ ${L("sable")}` : `☾ ${L("sombre")}`}</button><button class="b" data-reglages>${L("reglages")}</button></div>`;
+  fen.querySelectorAll(".bascule button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.v === prefs.vue);
+    b.onclick = () => { etat.cascade = b.dataset.v === "B" && prefs.vue !== "B"; etat.fiche = false; garder("vue", b.dataset.v); rendre(); };
+  });
+  $(".theme", fen).onclick = () => { garder("theme", theme === "dark" ? "light" : "dark"); rendre(); };
+  $("[data-reglages]", fen).onclick = () => { etat.feuille = true; rendre(); };
+  const bandeau = $(".bandeau", fen);
+  bandeau.onmousedown = (e) => { if (e.button === 0 && !e.target.closest("button")) appel(e.detail === 2 ? "zoomFenetre" : "glisser"); };
+  VUES[prefs.vue === "B" ? "B" : "A"]();
+  const e = echangeVue();
+  if (e) fen.append(e);
+  if (etat.feuille) fen.append(feuilleReglages());
+  grossirTexte();
+}
+
+/* événements venus de la coque : agent, réglage par MCP, menus */
+window.sx = {
+  agent(a) {
+    etat.agent = { ...etat.agent, ...a };
+    const ligne = Object.keys(a).join() === "etape" && $(".bloc.attente p");
+    if (ligne) ligne.textContent = a.etape; else rendre();
+  },
+  effet(id, valeurs) { if (reglages[id]) { Object.assign(reglages[id], valeurs); rendre(); } },
+  choisir(id) { if (brut.some((f) => f.id === id)) { garder("sel", id); garder("vue", "A"); rendre(); } },
+  ouvrirReglages() { etat.feuille = true; rendre(); },
+  zoom(z) { prefs.zoom = z; rendre(); },
+  reglages: () => reglages,
+};
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && etat.feuille) { etat.feuille = false; rendre(); } });
+systemeClair.addEventListener("change", () => prefs.theme === "auto" && rendre());
+rendre();
+setTimeout(jouerLogo, 700);
+appel("catalogue", { effets: brut.map(({ monter, vue, textes, ...f }) => ({ ...f, defauts: reglagesParDefaut(f) })) });

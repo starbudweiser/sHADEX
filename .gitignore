@@ -1,0 +1,8 @@
+.DS_Store
+*.app
+dev/work/
+dev/archives/
+Icon?
+.claude/
+dev/docs/REPRISE.md
+dist/

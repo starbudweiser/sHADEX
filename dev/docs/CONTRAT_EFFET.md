@@ -1,0 +1,32 @@
+# Écrire un effet
+
+Un effet = un seul fichier `effets/<id>/effet.js`, autonome (aucune dépendance), qui exporte `effet`. Modèles : `effets/relief-cartes/effet.js` (curseur), `effets/entree-cascade/effet.js` (entrée).
+
+```js
+export const effet = {
+  id, version: 1, nom, famille, resume, role, usages: [], origine: "sHADEX", themes: ["sombre","clair"], cibles: [],
+  parametres: [{ cle, nom, type: "plage"|"couleur"|"interrupteur", min, max, pas, defaut, unite }],   // 2 à 5
+  cout: { repos, actif, gpu }, mouvementReduit, swift: { piste, fichier: "swiftui.swift" },
+  textes: { en: { nom, resume, role, usages, cout: {repos,actif,gpu}, mouvementReduit, parametres: {cle: nom} }, es: {…}, it: {…} },
+  vue: { html, css, repos?(racine), jouer?(racine), force?: {}, viser?: [x, y] },
+  monter(racine, reglages, ctx) → { regler(partiel), rejouer?(), detruire() }
+};
+// ctx = { mouvementReduit: () => bool, theme: () => "sombre"|"clair", compter: (ms) => void }
+```
+`famille` : "flou", "transition", "shader", "lumière", "relief 3D", "particules", "matière" ou "retour".
+
+## La vue (ce que l'utilisateur voit)
+- UN seul objet, grand et lisible, qui montre le comportement de l'effet. Pas de fausse interface (ni menu, ni barre).
+- La même `vue` sert en vignette (environ 260 × 190 px) et en grand (environ 600 × 400 px). `racine` est un `div.vg.vg-<id>` (plus `.grande` en grand) qui remplit la case et centre son contenu en flex ; `racine` porte elle-même les classes posées par `monter`.
+- `html` : contenu de `racine`. `css` : injectée une fois, sélecteurs préfixés `.vg-<id>`, tailles en plus grand sous `.vg-<id>.grande`. Couleurs par les variables Socle : --bg --surface --surface-raised --control --control-strong --border --text --text-strong --text-muted --accent-fill --action --success. Textes dans l'objet : aucun (des barres en aplat à la place), sauf un chiffre.
+- `repos(racine)` : état montré sans interaction. `jouer(racine)` : ce qui se passe au survol de la vignette et sur « Rejouer ». Sans `jouer`, `rejouer()` de l'instance est appelé. `force` : réglages accentués pour la vignette seulement. `viser` : [x, y] en fractions, position du curseur simulé sur `[data-fx-carte]`.
+- `monter` écoute sur `racine` et vise ses éléments par `data-fx-*`.
+
+## Qualité exigée
+- Discret, doux, élégant : jamais tape-à-l'œil, rien qui clignote. Mouvements amortis, 150 à 700 ms, joués une fois.
+- Rien ne tourne au repos (ni rAF, ni timer, ni animation infinie), sauf un indicateur d'attente, qui s'arrête dès la fin de l'attente.
+- transform et opacity de préférence ; canvas ou WebGL seulement si indispensable, libéré dans `detruire`.
+- `prefers-reduced-motion` : suivre `ctx.mouvementReduit()` et `[data-fx-reduit]`.
+- `detruire()` retire tout : écouteurs, timers, classes, variables, canvas, style (compteur `injecter`, voir les modèles). Deux instances du même effet coexistent.
+- Lisible en sombre et en sable.
+- `swift.piste` : une vraie indication SwiftUI/Metal. Français d'abord, sans tiret cadratin ; traductions naturelles.
