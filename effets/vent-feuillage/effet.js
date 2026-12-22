@@ -1,16 +1,19 @@
 /**
  * vent-feuillage : le vent traverse une photo par rafales. Les feuilles frémissent, les hautes herbes plient et se relèvent.
- * Troncs et grosses branches (zones « cache ») restent fixes, et le mouvement s'éteint en douceur autour d'eux.
+ * Les plantes sont détachées du décor (labo/matiere.js) : le ciel, les collines, une maison vus entre les feuilles ne bougent
+ * pas. Troncs et grosses branches (zones « cache ») restent fixes, et le mouvement s'éteint en douceur autour d'eux.
  */
+import { boucle } from "../../labo/boucle.js";
+import { detacherPlantes, empaqueter, GLSL_MATIERE, matiere } from "../../labo/matiere.js";
 import { GLSL, monterPhoto, vuePhoto } from "../../labo/photo.js";
 
 /* uM1 : r = feuilles, g = herbes ; les deux débordent un peu du contour et tiennent compte du pied des plantes */
-const FRAGMENT = `${GLSL}
+const FRAGMENT = `${GLSL}${GLSL_MATIERE}
 uniform float uI;uniform float uG;uniform float uH;
 /* la rafale : un front large qui traverse l'image de gauche à droite, 0 = calme, 1 = plein vent */
 float rafale(vec2 q){float a=bruit(vec2(q.x*1.5-uT*.42,q.y*2.4+uT*.04)).x,b=bruit(vec2(q.x*4.1-uT*.95+9.,q.y*5.5)).x;
  return mix(.45,smoothstep(-.5,.75,a+.45*b),uG);}
-void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 base=texture2D(uPhoto,uv).rgb;vec2 m=texture2D(uM1,uv).rg;
+void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 base=texture2D(uPhoto,uv).rgb;vec2 m=texture2D(uM1,uv).rg*vec2(1.-texture2D(uMat,uv).b,1.);
  if(uA<=0.||m.r+m.g<.004){gl_FragColor=vec4(base,1.);return;}
  float asp=uR.x/uR.y;vec2 q=uv*vec2(1.,1./asp);float r=rafale(q);vec2 d=vec2(0.);
  /* feuilles : la branche se balance, les rameaux suivent avec retard, chaque bouquet de feuilles tremble */
@@ -24,11 +27,12 @@ void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 base=texture2D(uPhoto,uv).rgb;vec2 m
   float s=(1.+3.2*r)*sin(uT*2.3-q.x*11.+p)+(.3+.9*r)*sin(uT*4.9+p*1.9);
   float x=t*(10.*(r-.35)+1.6*s);d+=m.g*vec2(x,-.16*abs(x));}
  d*=U*uI*uA;
- vec2 o=uv-d*vec2(1.,asp);vec3 c=lire(1.-abs(1.-abs(o)));
+ /* la plante déplacée, posée sur le décor immobile ; entre les feuilles, la photo reste exacte */
+ float a;vec3 c=detachee(1.-abs(1.-abs(uv-d*vec2(1.,asp))),a);
  /* les feuilles et les épis tournés par le vent accrochent la lumière */
- float l=lum(c);
+ float l=lum(c)/max(a,.1);
  c*=1.+uI*uA*(m.g*(.30*(r-.45)*smoothstep(.12,.6,l)+.05*bruit(q*60.-vec2(uT*2.2,0.)).x)+m.r*(.12+.2*r)*bruit(q*46.+vec2(-uT*1.8,uT*1.3)).x*smoothstep(.05,.35,l)*(1.-smoothstep(.55,.8,l)));
- gl_FragColor=vec4(clamp(c,0.,1.),1.);}
+ gl_FragColor=vec4(clamp(c+(1.-a)*decor(uv,base),0.,1.),1.);}
 `;
 
 /** Zones qui bougent, avec un bord très fondu. Si la zone a un pied, le mouvement naît là et grandit vers le haut. */
@@ -83,16 +87,27 @@ export const effet = {
   vue: { ...vuePhoto("vent-feuillage", "prairie.jpg"), force: { intensite: 1.3 } },
   exemples: [{ nom: "Chêne et hautes herbes", image: "prairie.jpg", scene }],
 
-  monter: (racine, reglages, ctx) =>
-    monterPhoto(racine, reglages, ctx, {
+  // sur la photo d'exemple, une boucle vidéo (le shader tordrait le décor entre les feuilles) ; ailleurs, le shader
+  monter: (racine, reglages, ctx) => (reglages.image ? effet.shader(racine, reglages, ctx) : boucle("vent-boucle.mp4", racine, reglages, ctx)),
+
+  shader: (racine, reglages, ctx) => {
+    const m = matiere(racine, (px, sc, l, h) => {
+      const { a, g, frein, decor } = detacherPlantes(px, sc, l, h);
+      return { uMat: empaqueter([a, g, frein], l, h), uDecor: empaqueter(decor, l, h) };
+    });
+    const instance = monterPhoto(racine, reglages, ctx, {
       id: "vent-feuillage",
       fragment: FRAGMENT,
       besoins: effet.zones.requises,
-      masques: [[{ types: ["feuillage"], calcul: souplesse, adouciCache: 0.014 }, { types: ["herbe"], calcul: souplesse, adouciCache: 0.014 }]],
+      masques: [[{ types: ["feuillage"], calcul: souplesse, adouciCache: 0.03 }, { types: ["herbe"], calcul: souplesse, adouciCache: 0.03 }]],
       exemple: () => effet.exemples[0],
       uniformes: (r, sc) => {
-        const y = sc.zones.filter((z) => z.type === "herbe").flatMap((z) => z.points.map((p) => p[1]));
-        return { uI: r.intensite, uG: r.rafales ?? 0.8, uH: y.length ? 1 - Math.min(...y) : 1 };
+        const herbes = sc.zones.filter((z) => z.type === "herbe"), y = herbes.flatMap((z) => z.points.map((p) => p[1]));
+        // un champ s'éloigne vers l'horizon : ses herbes rapetissent. Des tiges qui ont un pied sont toutes proches
+        const loin = y.length && herbes.some((z) => z.pied === undefined);
+        return { uI: r.intensite, uG: r.rafales ?? 0.8, uH: loin ? 1 - Math.min(...y) : 9, ...m.textures(sc) };
       },
-    }),
+    });
+    return { ...instance, detruire() { instance.detruire(); m.jeter(); } };
+  },
 };

@@ -318,10 +318,12 @@ const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((r) => r.t
 async function codeExport(f, format) {
   const module = (await lire(`../effets/${f.id}/effet.js`)).replace(/^\/\*\*[\s\S]*?\*\/\n/, "").replace(/^  textes: \{[\s\S]*?^  \},?\n/m, "");
   const photo = module.includes("labo/photo.js") ? await lire("../labo/photo.js") : "";
+  const matiere = module.includes("labo/matiere.js") ? await lire("../labo/matiere.js") : "";
+  const video = module.includes("labo/boucle.js") ? await lire("../labo/boucle.js") : "";
   const gl = photo || module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
   const valeurs = JSON.stringify(reglages[f.id], null, 2);
   const source = brut.find((x) => x.id === f.id);
-  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}`;
+  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}${video ? `\n// ===== labo/boucle.js (boucle vidéo de l'exemple, à placer dans labo/) =====\n${video}` : ""}${matiere ? `\n// ===== labo/matiere.js (détourage de la matière, à placer dans labo/) =====\n${matiere}` : ""}`;
   const usage = `<!-- ===== exemple.html (à servir en local, les modules ne se chargent pas en file://) ===== -->
 <!doctype html>
 <meta charset="utf-8">
@@ -420,8 +422,13 @@ function maPhoto(f) {
     try { recu = extraireJSON(u("json").value); } catch { return dire(L("sceneInvalide")); }
     defaire();
     instance = f.monter(hote, { ...reglages[f.id], image: donnees.image, scene: recu }, { mouvementReduit: () => matchMedia("(prefers-reduced-motion: reduce)").matches, compter() {} });
-    const e = instance.etat?.() ?? { actif: true, alertes: [] };
-    dire(e.actif ? L("photoAnimee") : `${L("photoRefus")} ${recu.refus?.[0]?.raison ?? e.alertes.join(" ; ")}`);
+    const annoncer = () => {
+      const e = instance?.etat?.() ?? { actif: true, alertes: [] };
+      dire(e.actif ? L("photoAnimee") : `${L("photoRefus")} ${recu.refus?.[0]?.raison ?? e.alertes.join(" ; ")}`);
+    };
+    annoncer();
+    const moi = instance; // certains effets ne savent qu'après la préparation s'ils conviennent
+    setTimeout(() => { if (instance === moi) annoncer(); }, 2500);
   };
   u("appliquer").onclick = appliquerScene;
   u("consigne").onclick = () => { appel("copier", { texte: consignePhoto(donnees.l, donnees.h, f.id) }); u("consigne").textContent = L("copiee"); };

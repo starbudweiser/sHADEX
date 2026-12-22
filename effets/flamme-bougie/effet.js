@@ -6,7 +6,7 @@ import { GLSL, monterPhoto, vuePhoto } from "../../labo/photo.js";
 
 /* uM1 : r = surfaces éclairées de près, g = objets qui ne doivent pas se déformer */
 const FRAGMENT = `${GLSL}
-uniform float uI;uniform float uF;
+uniform float uI;uniform float uF;uniform sampler2D uFond;
 /* une flamme : mèche (xy) et pointe (zw) */
 uniform vec4 uB0;uniform vec4 uB1;uniform vec4 uB2;uniform vec4 uB3;
 /* vie d'une flamme au cours du temps : x = penchée, y = étirée, z = éclat. Calme par moments, agitée par bouffées. */
@@ -33,7 +33,11 @@ void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 base=texture2D(uPhoto,uv).rgb;
  flamme(q,uB0,0.,dep,g,som);flamme(q,uB1,21.,dep,g,som);flamme(q,uB2,43.,dep,g,som);flamme(q,uB3,67.,dep,g,som);
  vec2 m=texture2D(uM1,uv).rg;
  dep*=uA*(1.-m.g);
- vec3 c=dot(dep,dep)>1e-9?lire(uv+dep*vec2(1.,asp)):base;
+ /* seule la flamme bouge : on retire sa lumière propre (photo moins fond sans flamme) et on la repose déplacée ;
+    le mur, la cire et la mèche gardent les pixels de la photo */
+ vec3 c=base;
+ if(dot(dep,dep)>1e-9){vec2 v=uv+dep*vec2(1.,asp);
+  c=clamp(base-max(base-texture2D(uFond,uv).rgb,0.)+max(lire(v)-texture2D(uFond,v).rgb,0.),0.,1.);}
  g=1.+(g+m.r*som*vec3(.17,.145,.10))*uF*uA;
  vec3 lin=c*c*(.3+.7*c)*max(g,0.),o=c;
  for(int i=0;i<3;i++){o=max(o,1e-3);o-=(o*o*(.3+.7*o)-lin)/(o*(.6+2.1*o));}
@@ -93,6 +97,7 @@ export const effet = {
       fragment: FRAGMENT,
       besoins: effet.zones.requises,
       masques: [[{ types: ["lumiere"], adouci: 0.08, bord: "centre" }, { types: ["cache"], adouci: 0.006, bord: "dehors" }]],
+      fond: { mode: "ouverture", types: ["flamme"], rayon: 0.018 },
       exemple: () => effet.exemples[0],
       uniformes: (r, sc) => {
         const asp = rapport(racine), u = { uI: r.intensite, uF: r.lueur ?? 1 };

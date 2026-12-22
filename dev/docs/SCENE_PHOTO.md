@@ -68,7 +68,7 @@ Coordonnées de 0 à 1, origine en haut à gauche : `x = pixel / largeur`, `y = 
 - `caustique` : 10 px de marge autour des filets de lumière, sans mordre sur l'objet qui les projette. Si une limite nette entre ombre et soleil traverse la zone, la couvrir d'un `cache` fin (5 px de part et d'autre) : les filets y restent accrochés et la limite ne bave pas.
 - `fenetre`, `lumiere`, `flamme` : 10 à 20 px suffisent, les bords sont très fondus.
 - `ciel` : 2 px au plus le long des reliefs et des toits, en restant dans le ciel. Le ciel est prolongé derrière les reliefs : un nuage passe derrière eux sans trace. Antennes, fils et branches fines devant le ciel : un `cache` s'ils sont peu nombreux, sinon refuser.
-- `feuillage`, `herbe` pour vent-feuillage : 10 px suffisent, contour un peu large, car le mouvement s'éteint dans une bande de 20 px autour. Le `cache` du tronc et des grosses branches, lui, se trace à 3 px près. (Pour lumiere-ambiante, garder les 2 px.)
+- `feuillage`, `herbe` pour vent-feuillage : 10 px suffisent, contour un peu large, car le mouvement s'éteint dans une bande de 20 px autour. Le `cache` du tronc et des grosses branches, lui, se trace à 3 px près. (Pour lumiere-ambiante, garder les 2 px.) Le tri entre la plante et ce qu'on voit derrière est fait par `labo/matiere.js`, d'après la couleur, la clarté et la forme : inutile de contourner chaque trou de ciel. En revanche, laisser hors de la zone un objet roux, doré ou vert vif (toit de tuiles, meule, voiture), ou le couvrir d'un `cache`.
 - `chaud` : 5 px, à l'intérieur du récipient. Un objet qui passe devant la vapeur (anse, cuillère, main) : un `cache` à 2 px.
 - `flamme` pour flamme-bougie : contour à 3 px, mais surtout `axe` à 2 px : la mèche doit tomber sur la vraie mèche, elle sert de point fixe.
 - `sol` : 3 px, sans mordre sur les bordures de trottoir, les roues ou les pieds. Un polygone par niveau (chaussée, puis chaque trottoir). `pluie` : aucune précision nécessaire, sauf au bord d'un auvent (5 px).
@@ -95,7 +95,7 @@ Coordonnées de 0 à 1, origine en haut à gauche : `x = pixel / largeur`, `y = 
 
 - **eau-lac** : cascade, torrent, vagues qui déferlent, vue du dessus, eau sous 5 % de la hauteur, berge cachée par trop d'herbes ou de branches pour être suivie. Un miroir parfait passe très bien, avec une intensité basse.
 - **eau-verre** : liquide opaque ou mousseux, glaçons, récipient tenu à la main, volume de moins de 80 px de large. Sans caustique visible, ne pas en inventer.
-- **vin-verse** : filet de moins de 10 px de large, flou de mouvement, gouttes séparées, éclaboussures en l'air, filet uni sans aucun reflet (rien ne montrerait le mouvement). Le contour du filet reste celui de la photo : s'il est très déchiqueté, l'arrêt se voit.
+- **vin-verse** : filet de moins de 10 px de large, flou de mouvement, gouttes séparées, éclaboussures en l'air, filet uni sans aucun reflet (rien ne montrerait le mouvement). Le filet est détaché du décor et ondule sur ses bords, sauf à la sortie du goulot et au point de chute.
 - **lumiere-ambiante** : flash direct, ciel seul, photo de nuit sans lampe visible, image déjà très contrastée avec des blancs brûlés partout.
 - **ciel-nuages** : ciel uniforme (bleu pur ou gris sans relief, rien ne montrerait le mouvement), ciel sous 15 % de l'image, reflet du ciel dans l'eau bien visible (il resterait fixe), soleil dans le cadre, nombreux fils ou branches devant.
 - **vent-feuillage** : plante artificielle ou taillée au cordeau, feuillage flou d'arrière-plan seul, fleurs coupées dans un vase, photo d'intérieur sans ouverture, personne ou animal devant les herbes sans `cache` possible.
@@ -103,4 +103,5 @@ Coordonnées de 0 à 1, origine en haut à gauche : `x = pixel / largeur`, `y = 
 - **flamme-bougie** : flamme de moins de 25 px de haut, ampoule électrique (prendre lumiere-ambiante), feu de cheminée ou gerbe de flammes, flamme derrière un verre gravé, objet net à moins d'une demi-flamme de la mèche.
 - **pluie** : plein soleil avec des ombres nettes, sol sec, neige, intérieur sans fenêtre. Sans sol mouillé visible, `pluie` seule convient si le ciel est couvert.
 - **brume** : scène d'intérieur, un seul plan, plein soleil de midi, plans impossibles à séparer (forêt dense vue de près), brume épaisse déjà présente.
+- **ciel-nuages** : ciel voilé ou couvert, sans nuage nettement détaché.
 - **Tous** : dessin au trait ou capture d'écran, texte ou visage dans la zone à animer, image de moins de 600 px de large.
