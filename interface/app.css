@@ -244,3 +244,5 @@ dialog textarea{padding:12px 14px}
 .titre small{font-size:14px;line-height:24px;position:relative;top:1px;margin-left:4px}
 /* titre et description alignés sur le texte « Effets » de la carte de gauche */
 .fen .titre{padding-left:22px}
+/* grain mat de l'interface : sur les surfaces unies, les images restent au-dessus, intactes */
+body.fx-grain :is(.fen,.bandeau,.pan,.scene,.vig,.monte,.echange,.feuille,dialog){background-image:var(--fx-grain);background-size:var(--fx-grain-taille,180px) var(--fx-grain-taille,180px)}

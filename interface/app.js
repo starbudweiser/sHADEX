@@ -42,17 +42,14 @@ function traduire() {
 const fx = (id = prefs.sel) => cat.find((f) => f.id === id) ?? cat[0];
 const garder = (k, v) => { prefs[k] = v; appel("pref", { cle: k, valeur: v }); if (k === "grainUI") grainer(); };
 let attente = {};
-/* le grain mat de sHADEX sur sHADEX : une couche au-dessus de la fenêtre, réglée comme l'effet */
+/* le grain mat de sHADEX sur sHADEX : posé sur les fonds (voir app.css), jamais sur les photos ni les images */
 let grain = null;
 function grainer() {
   grain?.instance.detruire();
-  grain?.hote.remove();
   grain = null;
   if (!prefs.grainUI) return;
-  const hote = el(`<div aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:40"><div data-fx-surface style="position:absolute;inset:0"></div></div>`);
-  document.body.append(hote);
   const theme = () => (document.documentElement.dataset.theme === "light" ? "clair" : "sombre");
-  grain = { hote, instance: fx("grain-mat").monter(hote, reglages["grain-mat"], { theme, compter() {}, mouvementReduit: () => false }) };
+  grain = { instance: fx("grain-mat").monter(document.body, reglages["grain-mat"], { theme, compter() {}, mouvementReduit: () => false }) };
 }
 new MutationObserver(() => grain?.instance.regler({})).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 function garderEffet(id) {
