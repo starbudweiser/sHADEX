@@ -291,7 +291,7 @@ function utiliser(f, libre) {
 /* ---------- export du code : pour une IA externe ou n'importe quel éditeur ---------- */
 const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((r) => r.text());
 async function codeExport(f, format) {
-  const module = (await lire(`../effets/${f.id}/effet.js`)).replace(/^  textes: \{[\s\S]*?^  \},?\n/m, "");
+  const module = (await lire(`../effets/${f.id}/effet.js`)).replace(/^\/\*\*[\s\S]*?\*\/\n/, "").replace(/^  textes: \{[\s\S]*?^  \},?\n/m, "");
   const gl = module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
   const valeurs = JSON.stringify(reglages[f.id], null, 2);
   const source = brut.find((x) => x.id === f.id);
