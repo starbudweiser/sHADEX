@@ -355,7 +355,7 @@ export function monterPhoto(racine, reglages, ctx, def) {
   let frame = 0, avant = 0, temps = def.depart ?? 20, force = 0, survol = false, visible = false, demo = 0, echec = false;
 
   const calme = () => ctx.mouvementReduit() || Boolean(racine.closest("[data-fx-reduit]"));
-  const veut = () => apte && !echec && visible && !document.hidden && r.anime !== false && !calme() && (!vignette || survol || performance.now() < demo);
+  const veut = () => apte && !echec && visible && !document.hidden && !document.documentElement.hasAttribute("data-fx-pause") && r.anime !== false && !calme() && (!vignette || survol || performance.now() < demo);
 
   const jeter = () => { for (const c of Object.values(calques ?? {})) oublier(c); calques = null; };
   const jeterSource = () => { if (source) oublier(source); source = null; };
@@ -447,7 +447,7 @@ export function monterPhoto(racine, reglages, ctx, def) {
   const vue = new IntersectionObserver((l) => { visible = l.at(-1).isIntersecting; reveiller(); });
   vue.observe(hote);
   const theme = new MutationObserver(reveiller);
-  for (const n of [document.documentElement, document.body]) theme.observe(n, { attributes: true, attributeFilter: ["data-fx-reduit"] });
+  for (const n of [document.documentElement, document.body]) theme.observe(n, { attributes: true, attributeFilter: ["data-fx-reduit", "data-fx-pause"] });
   choisir();
   reveiller();
 

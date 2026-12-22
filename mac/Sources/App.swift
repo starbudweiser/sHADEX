@@ -22,7 +22,7 @@ final class Fichiers: NSObject, WKURLSchemeHandler {
 }
 
 @main
-final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     private var fenetre: NSWindow!
     private var web: WKWebView!
     private let serveur = Serveur()
@@ -61,6 +61,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         fenetre.toolbarStyle = .unified
         fenetre.minSize = NSSize(width: 900, height: 560)
         fenetre.isReleasedWhenClosed = false
+        fenetre.delegate = self
         fenetre.contentView = web
         fenetre.center()
         fenetre.setFrameAutosaveName("fenetre-1280")
@@ -93,6 +94,13 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     }
 
     // MARK: pont avec l'interface
+
+    // fenêtre visible mais inactive : les photos animées se mettent en pause
+    private func pause(_ oui: Bool) {
+        web.evaluateJavaScript("document.documentElement.toggleAttribute('data-fx-pause', \(oui))")
+    }
+    func windowDidBecomeKey(_ n: Notification) { pause(false) }
+    func windowDidResignKey(_ n: Notification) { pause(true) }
 
     private func envoyer(_ quoi: String, _ args: Any...) {
         let texte = args.map { a -> String in

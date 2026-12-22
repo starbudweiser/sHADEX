@@ -74,7 +74,7 @@ function boucle(racine, reglages, ctx) {
   let r = { ...reglages }, survol = false, visible = false, adresse = null, fini = false;
   const jouer = () => {
     video.playbackRate = Math.min(2, Math.max(0.5, r.vitesse ?? 1));
-    const oui = r.anime !== false && visible && !document.hidden && !ctx.mouvementReduit() && !racine.closest("[data-fx-reduit]") && (!vignette || survol);
+    const oui = r.anime !== false && visible && !document.hidden && !document.documentElement.hasAttribute("data-fx-pause") && !ctx.mouvementReduit() && !racine.closest("[data-fx-reduit]") && (!vignette || survol);
     if (oui) video.play().catch(() => {});
     else video.pause();
   };
@@ -90,13 +90,15 @@ function boucle(racine, reglages, ctx) {
   document.addEventListener("visibilitychange", jouer);
   const vue = new IntersectionObserver((l) => { visible = l.at(-1).isIntersecting; jouer(); });
   vue.observe(hote);
+  const pause = new MutationObserver(jouer); // fenêtre inactive
+  pause.observe(document.documentElement, { attributes: true, attributeFilter: ["data-fx-pause"] });
   return {
     regler(n) { r = { ...r, ...n }; jouer(); },
     rejouer() { video.currentTime = 0; jouer(); },
     etat: () => ({ actif: true, alertes: [] }),
     detruire() {
       fini = true;
-      vue.disconnect();
+      vue.disconnect(); pause.disconnect();
       racine.removeEventListener("pointerenter", entrer);
       racine.removeEventListener("pointerleave", sortir);
       document.removeEventListener("visibilitychange", jouer);
