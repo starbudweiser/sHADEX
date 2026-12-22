@@ -44,7 +44,7 @@ export const IDS = [
   "eventail-cartes",
   "bouton-extrude",
   "origami-depli",
-  "profondeur-de-champ", "intention-devinee", "sillage-changements", "poids-des-actions", "densite-vivante", "eau-lac", "eau-verre", "vin-verse", "lumiere-ambiante"];
+  "profondeur-de-champ", "intention-devinee", "sillage-changements", "poids-des-actions", "densite-vivante", "eau-lac", "eau-verre", "vin-verse", "lumiere-ambiante", "ciel-nuages", "vent-feuillage", "vapeur", "flamme-bougie", "pluie", "brume"];
 
 /** Charge toutes les fiches ; un effet qui ne se charge pas est signalé, pas ignoré. */
 export async function chargerCatalogue(base = new URL(".", import.meta.url)) {

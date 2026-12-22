@@ -9,7 +9,8 @@
  */
 import { dessiner, oublier } from "./gl.js";
 
-export const TYPES = ["eau", "liquide", "surface", "filet", "caustique", "fenetre", "lumiere", "feuillage", "flamme", "reflet", "cache"];
+export const TYPES = ["eau", "liquide", "surface", "filet", "caustique", "fenetre", "lumiere", "feuillage", "flamme", "reflet", "cache",
+  "ciel", "herbe", "chaud", "sol", "pluie", "plan"];
 
 /** Nettoie une scène reçue de l'extérieur : garde les zones valides, dit pourquoi les autres sont écartées. */
 export function normaliserScene(brut) {
@@ -22,12 +23,16 @@ export function normaliserScene(brut) {
     if (!TYPES.includes(z?.type)) { alertes.push(`zone ${i} : type inconnu « ${z?.type} »`); continue; }
     if (!points || points.length < 3) { alertes.push(`zone ${i} (${z.type}) : contour invalide`); continue; }
     const axe = ligne(z.axe);
+    if (z.type === "plan" && !nombre(z.distance)) { alertes.push(`zone ${i} (plan) : distance manquante`); continue; }
     if (z.type === "filet" && (!axe || axe.length < 2)) { alertes.push(`zone ${i} (filet) : axe manquant`); continue; }
     zones.push({
       type: z.type, points,
       intensite: nombre(z.intensite) ? borne(z.intensite) : 1,
       ...(nombre(z.adouci) && { adouci: borne(z.adouci, 0, 0.3) }),
       ...(nombre(z.horizon) && { horizon: borne(z.horizon, -1, 1) }),
+      ...(nombre(z.pied) && { pied: borne(z.pied) }),
+      ...(nombre(z.hauteur) && { hauteur: borne(z.hauteur, 0.05, 1) }),
+      ...(nombre(z.distance) && { distance: borne(z.distance) }),
       ...(axe && { axe }),
       ...(ligne([z.impact]) && { impact: ligne([z.impact])[0] }),
     });
@@ -214,6 +219,36 @@ function reechantillonner(pts, pas) {
   return sortie;
 }
 
+/** La matière d'une zone, étendue en douceur au-delà de son contour (ce qu'on verrait derrière un relief) : réductions
+ * successives pondérées par le masque, puis chaque trou est rempli par le niveau plus petit. */
+function prolonger(canaux, masque, l, h) {
+  const niveaux = [{ l, h, p: masque, c: canaux.map((v) => v.map((q, i) => q * masque[i])) }];
+  for (let n = niveaux[0]; n.l > 2 && n.h > 2; n = niveaux.at(-1)) {
+    const L = n.l >> 1, H = n.h >> 1;
+    const reduire = (v) => { const o = new Float32Array(L * H); for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) { const i = 2 * y * n.l + 2 * x; o[y * L + x] = (v[i] + v[i + 1] + v[i + n.l] + v[i + n.l + 1]) / 4; } return o; };
+    niveaux.push({ l: L, h: H, p: reduire(n.p), c: n.c.map(reduire) });
+  }
+  let dessous = null;
+  for (const n of niveaux.reverse()) {
+    n.c = n.c.map((v, k) => {
+      const o = new Float32Array(n.l * n.h);
+      for (let y = 0; y < n.h; y++) for (let x = 0; x < n.l; x++) {
+        const i = y * n.l + x, p = Math.min(1, n.p[i] * 4), q = n.p[i] > 1e-4 ? v[i] / n.p[i] : 0;
+        let f = q;
+        if (dessous) {
+          const X = Math.min(dessous.l - 1.001, Math.max(0, (x + 0.5) / 2 - 0.5)), Y = Math.min(dessous.h - 1.001, Math.max(0, (y + 0.5) / 2 - 0.5));
+          const a = Math.floor(X), b = Math.floor(Y), u = X - a, w = Y - b, d = dessous.c[k], j = b * dessous.l + a;
+          f = (d[j] * (1 - u) + d[j + 1] * u) * (1 - w) + (d[j + dessous.l] * (1 - u) + d[j + dessous.l + 1] * u) * w;
+        }
+        o[i] = f + (q - f) * p;
+      }
+      return o;
+    });
+    dessous = n;
+  }
+  return empaqueter(dessous.c, l, h);
+}
+
 /** Fond de comparaison : couleur moyenne à l'intérieur des zones, ou photo débarrassée de ses filets clairs. */
 function fondDe(image, scene, spec, l, h) {
   const c = document.createElement("canvas");
@@ -262,6 +297,7 @@ function fondDe(image, scene, spec, l, h) {
     });
     return empaqueter(canaux, l, h);
   }
+  if (spec.mode === "prolonge") return prolonger(canaux, peindre(scene.zones.filter((z) => spec.types.includes(z.type)), l, h, 0.004, "dedans"), l, h);
   const sortie = canaux.map((v) => v.slice());
   for (const types of spec.groupes) {
     const zones = scene.zones.filter((z) => types.includes(z.type));
@@ -334,10 +370,13 @@ export function monterPhoto(racine, reglages, ctx, def) {
     const l = Math.min(1024, img.naturalWidth), h = Math.max(2, Math.round((l * img.naturalHeight) / img.naturalWidth));
     const canal = (c) => {
       if (!c) return null;
-      const m = peindre(scene.zones.filter((z) => c.types.includes(z.type)), l, h, c.adouci, c.bord ?? "dedans", c.ensemble);
+      // `calcul` : un effet peut tirer autre chose qu'un simple masque de ses zones (éloignement, souplesse…)
+      const zones = scene.zones.filter((z) => c.types.includes(z.type));
+      const m = c.calcul ? c.calcul(zones, l, h, { peindre, flouter }) : peindre(zones, l, h, c.adouci, c.bord ?? "dedans", c.ensemble);
+      if (c.sansCache) return m;
       if (c.types.includes("cache")) return m;
       const otes = scene.zones.filter((z) => z.type === "cache" || c.sauf?.includes(z.type));
-      if (otes.length) { const o = peindre(otes, l, h, 0.004, "dehors"); for (let i = 0; i < m.length; i++) m[i] *= 1 - o[i]; }
+      if (otes.length) { const o = peindre(otes, l, h, c.adouciCache ?? 0.004, "dehors"); for (let i = 0; i < m.length; i++) m[i] *= 1 - o[i]; }
       return m;
     };
     calques = {};
@@ -379,7 +418,7 @@ export function monterPhoto(racine, reglages, ctx, def) {
     const dt = avant ? Math.min(0.1, (t - avant) / 1000) : 1 / 30;
     avant = t;
     // l'effet monte et redescend en douceur : au repos, l'image est exactement la photo
-    force = calme() || !apte ? 0 : Math.min(1, Math.max(0, force + (va ? dt / MONTEE : -dt / DESCENTE)));
+    force = calme() || !apte ? 0 : Math.min(1, Math.max(0, force + (va ? dt / (def.montee ?? MONTEE) : -dt / DESCENTE)));
     temps += dt * (r.vitesse ?? 1);
     const t0 = performance.now();
     try { if (!peindreImage() && img.complete) echec = true; }
