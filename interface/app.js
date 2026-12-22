@@ -354,7 +354,7 @@ function rendre() {
   document.documentElement.lang = prefs.langue;
   fen.classList.toggle("lisible", !!prefs.police);
   fen.classList.toggle("cat", prefs.vue === "B");
-  fen.innerHTML = `<div class="bandeau"><span class="nom" aria-label="sHADEX">${[..."sHADEX"].map((c, i) => (i ? `<i aria-hidden="true">${c}</i>` : `<em aria-hidden="true">${c}</em>`)).join("")}</span><span class="sp"></span><span class="bascule"><button data-v="A">${L("atelier")}</button><button data-v="B">${L("catalogue")}</button></span><span class="sp"></span><button class="b theme">${theme === "dark" ? `☀︎ ${L("sable")}` : `☾ ${L("sombre")}`}</button><button class="b" data-reglages>${L("reglages")}</button></div>`;
+  fen.innerHTML = `<div class="bandeau"><span class="nom" aria-label="sHADEX">${[..."sHADEX"].map((c, i) => (i ? `<i aria-hidden="true">${c}</i>` : `<em aria-hidden="true">${c}</em>`)).join("")}</span>${natifEtat.version ? `<span class="version">${esc(natifEtat.version)}</span>` : ""}<span class="sp"></span><span class="bascule"><button data-v="A">${L("atelier")}</button><button data-v="B">${L("catalogue")}</button></span><span class="sp"></span><button class="b theme">${theme === "dark" ? `☀︎ ${L("sable")}` : `☾ ${L("sombre")}`}</button><button class="b" data-reglages>${L("reglages")}</button></div>`;
   fen.querySelectorAll(".bascule button").forEach((b) => {
     b.classList.toggle("on", b.dataset.v === prefs.vue);
     b.onclick = () => { etat.cascade = b.dataset.v === "B" && prefs.vue !== "B"; etat.fiche = false; garder("vue", b.dataset.v); rendre(); };

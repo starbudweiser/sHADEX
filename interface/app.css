@@ -188,3 +188,8 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 .bandeau .nom{font-size:19px;white-space:nowrap}
 .nom>*{display:inline-block;font-style:normal}
 .feuille{max-height:calc(100% - 32px)}.feuille .ligne{padding-top:6px;padding-bottom:6px}
+/* air autour des cartes : même marge (14 px) sur les côtés et en bas, comme le titre */
+.fen[data-d="mat"] .atelier{padding:0 14px 14px}.fen[data-d="mat"] .catalogue{padding-bottom:14px}
+.fen[data-d="mat"] .atelier~.echange{left:calc(14px + 228px + var(--gap));right:calc(14px + 270px + var(--gap));bottom:70px}
+.version{color:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums;margin-left:-2px;align-self:center;position:relative;top:2px}
+@media (max-width:1040px){.fen[data-d="mat"] .atelier~.echange{left:212px;right:252px}}
