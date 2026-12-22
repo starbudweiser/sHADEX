@@ -210,3 +210,8 @@ button:focus-visible,.vig:focus-visible,select:focus-visible,input:focus-visible
 .fen[data-d="mat"] .liste button{font-size:14px}.liste .ico{width:17px;height:17px}
 .fen[data-d="mat"] .atelier~.echange{left:calc(14px + 300px + var(--gap))}
 @media (max-width:1040px){.fen[data-d="mat"] .atelier{grid-template-columns:262px minmax(0,1fr) 230px!important}.fen[data-d="mat"] .atelier~.echange{left:284px}.fen[data-d="mat"] .liste button{font-size:12.5px}}
+/* colonne de gauche : un seul accent, l'orange sable (assombri en thème clair pour le contraste) */
+.fen{--orange-sable:#e8a96a}[data-theme="light"] .fen{--orange-sable:#9a5518}
+.fen[data-d="mat"] .liste .ico{color:var(--orange-sable)}
+.fen[data-d="mat"] .liste .tag{color:var(--orange-sable)}
+.fen[data-d="mat"] .liste button.on{background:color-mix(in srgb,var(--orange-sable) 22%,var(--surface))}
