@@ -333,7 +333,7 @@ ${page}
 function exporter(f) {
   dlg.innerHTML = `<h3>${L("exporter")} · ${esc(f.nom)}</h3>
 <label>${L("format")}<select data-u="format"><option value="ia">${L("pourIA")}</option><option value="code">${L("pourEditeur")}</option></select></label>
-<textarea data-u="texte" readonly rows="14" spellcheck="false" style="font:11px/1.5 var(--font-mono);white-space:pre"></textarea>
+<textarea data-u="texte" readonly rows="14" spellcheck="false" style="font:11px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere"></textarea>
 <div class="acts"><button class="b" data-u="fermer">${L("fermer")}</button><button class="b pri" data-u="copier">${L("copierTout")}</button></div>`;
   const u = (k) => $(`[data-u="${k}"]`, dlg);
   const composer = async () => {
