@@ -7,12 +7,12 @@
  */
 
 const CSS = `
-@property --fx-x{syntax:"<length>";inherits:false;initial-value:0px}
-@property --fx-y{syntax:"<length>";inherits:false;initial-value:0px}
-@property --fx-o{syntax:"<number>";inherits:false;initial-value:0}
+@property --fx-x{syntax:"<length>";inherits:true;initial-value:0px}
+@property --fx-y{syntax:"<length>";inherits:true;initial-value:0px}
+@property --fx-o{syntax:"<number>";inherits:true;initial-value:0}
 .fx-halo [data-fx-carte]{position:relative;isolation:isolate}
 .fx-halo [data-fx-carte]::before,.fx-halo [data-fx-carte]::after{
- --fx-x:inherit;--fx-y:inherit;--fx-o:inherit;content:"";position:absolute;inset:0;border-radius:inherit;
+ content:"";position:absolute;inset:0;border-radius:inherit;
  pointer-events:none;opacity:var(--fx-o);transition:opacity .4s ease}
 .fx-halo [data-fx-carte]::before{z-index:-1;
  background:radial-gradient(var(--fx-halo-taille,380px) circle at var(--fx-x) var(--fx-y),rgba(255,233,196,var(--fx-halo-fond,.085)),transparent 55%)}

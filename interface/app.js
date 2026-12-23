@@ -3,6 +3,7 @@ import { chargerCatalogue } from "../effets/catalogue.js";
 import { creerMoteur, reglagesParDefaut } from "../labo/moteur.js";
 import { creerVignette } from "../labo/vignettes.js";
 import { icone } from "./icones.js";
+import { animerLesListes } from "./listes.js";
 import { L, LANGUES, choisirLangue, famille } from "./i18n.js";
 
 // dans la maquette, la page parente joue le rôle de la coque
@@ -23,7 +24,7 @@ const brut = (await chargerCatalogue()).filter((f) => !f.erreur || console.error
   .sort((a, b) => rang(a) - rang(b)); // interface, puis Photos, puis Laboratoire
 const TEXTES = await import("../effets/textes.js").then((m) => m.TEXTES).catch(() => ({}));
 let natifEtat = (await appel("etat")) ?? {};
-const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, grainUI: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
+const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: false, texte: 100, zoom: 100, accord: true, majAuto: false, vue: "A", logo: true, cascadeUI: true, flouDialogue: true, grainUI: true, listesUI: true, sel: brut[0].id, arrivee: "rebond", haut: 380, ...natifEtat.prefs };
 if (!LANGUES.includes(prefs.langue)) prefs.langue = "en";
 
 const reglages = Object.fromEntries(brut.map((f) => [f.id, { ...reglagesParDefaut(f), ...natifEtat.effets?.[f.id] }]));
@@ -80,7 +81,7 @@ function liste(surChoix) {
   const n = el(`<div class="liste"></div>`);
   const clair = document.documentElement.dataset.theme === "light";
   cat.forEach((f) => {
-    const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : f.statut ? L("valide") : ""}">${clair && !f.themes.includes("clair") ? "☾" : f.statut ? "✓" : ""}</span></button>`);
+    const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : ""}">${clair && !f.themes.includes("clair") ? "☾" : ""}</span></button>`);
     b.title = f.nom;
     b.onclick = () => surChoix(f.id);
     const r = rubrique(f);
@@ -320,10 +321,11 @@ async function codeExport(f, format) {
   const photo = module.includes("labo/photo.js") ? await lire("../labo/photo.js") : "";
   const matiere = module.includes("labo/matiere.js") ? await lire("../labo/matiere.js") : "";
   const video = module.includes("labo/boucle.js") ? await lire("../labo/boucle.js") : "";
+  const nuage = module.includes("labo/nuage.js") ? await lire("../labo/nuage.js") : "";
   const gl = photo || module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
   const valeurs = JSON.stringify(reglages[f.id], null, 2);
   const source = brut.find((x) => x.id === f.id);
-  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}${video ? `\n// ===== labo/boucle.js (boucle vidéo de l'exemple, à placer dans labo/) =====\n${video}` : ""}${matiere ? `\n// ===== labo/matiere.js (détourage de la matière, à placer dans labo/) =====\n${matiere}` : ""}`;
+  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}${video ? `\n// ===== labo/boucle.js (boucle vidéo de l'exemple, à placer dans labo/) =====\n${video}` : ""}${matiere ? `\n// ===== labo/matiere.js (détourage de la matière, à placer dans labo/) =====\n${matiere}` : ""}${nuage ? `\n// ===== labo/nuage.js (moteur des nuages de pixels, à placer dans labo/) =====\n${nuage}` : ""}`;
   const usage = `<!-- ===== exemple.html (à servir en local, les modules ne se chargent pas en file://) ===== -->
 <!doctype html>
 <meta charset="utf-8">
@@ -462,6 +464,7 @@ ${ligne(L("logo"), "", inter("logo"))}
 ${ligne(L("cascadeUI"), "", inter("cascadeUI"))}
 ${ligne(L("flouDialogue"), "", inter("flouDialogue"))}
 ${ligne(L("grainUI"), "", inter("grainUI"))}
+${ligne(L("listesUI"), "", inter("listesUI"))}
 ${ligne(L("arriveeFiche"), "", select("arrivee", [["rebond", L("profondeur")], ["simple", L("glissement")], ["sans", L("sansAnim")]]))}
 ${ligne(L("tailleTexte"), "", select("texte", [100, 115, 130, 150].map((v) => [v, `${v} %`])))}
 ${ligne(L("tailleUI"), "⌥+ / ⌥− / ⌥0", select("zoom", [90, 100, 110, 125, 150].map((v) => [v, `${v} %`])))}</div>
@@ -577,3 +580,4 @@ rendre();
 setTimeout(jouerLogo, 700);
 appel("catalogue", { effets: brut.map(({ monter, vue, textes, icone: _i, ...f }) => ({ ...f, defauts: reglagesParDefaut(f) })) });
 grainer();
+animerLesListes(() => prefs.listesUI, () => reglages["liste-deroulante"], reduit);

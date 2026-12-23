@@ -246,3 +246,10 @@ dialog textarea{padding:12px 14px}
 .fen .titre{padding-left:22px}
 /* grain mat de l'interface : sur les surfaces unies, les images restent au-dessus, intactes */
 body.fx-grain :is(.fen,.bandeau,.pan,.scene,.vig,.monte,.echange,.feuille,dialog){background-image:var(--fx-grain);background-size:var(--fx-grain-taille,180px) var(--fx-grain-taille,180px)}
+/* listes déroulantes animées (listes.js) */
+.menu-liste{position:fixed;margin:0;inset:auto;box-sizing:border-box;border:0;padding:5px;overflow-y:auto;border-radius:10px;background:var(--surface-raised);color:var(--text);box-shadow:0 0 0 1px var(--border-strong),0 14px 34px rgba(0,0,0,.3)}
+.menu-liste button{position:relative;z-index:1;display:block;width:100%;text-align:left;white-space:nowrap;border:0;background:transparent;padding:6px 26px 6px 12px;border-radius:6px;cursor:default}
+.menu-liste button[aria-selected="true"]{font-weight:600}
+.menu-liste button[aria-selected="true"]::after{content:"✓";position:absolute;right:9px}
+.menu-liste button:focus-visible{outline:none}
+.menu-liste .fx-glisse{position:absolute;left:0;top:0;border-radius:6px;background:var(--surface-hover);pointer-events:none}

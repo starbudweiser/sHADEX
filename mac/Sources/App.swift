@@ -198,6 +198,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         let partages = (code.contains("labo/photo.js") ? ["labo/photo.js", "labo/gl.js"] : code.contains("labo/gl.js") ? ["labo/gl.js"] : [])
             + (code.contains("labo/boucle.js") ? ["labo/boucle.js"] : [])
             + (code.contains("labo/matiere.js") ? ["labo/matiere.js"] : [])
+            + (code.contains("labo/nuage.js") ? ["labo/nuage.js"] : [])
         return partages.reduce(code) { texte, chemin in
             guard let module = try? String(contentsOf: web.appendingPathComponent(chemin), encoding: .utf8) else { return texte }
             return texte + "\n\n// ----- \(chemin) -----\n" + module

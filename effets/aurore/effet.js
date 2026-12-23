@@ -44,7 +44,7 @@ const CSS = `
 [data-fx-entete].fx-aurore-hote{position:relative}
 [data-fx-entete].fx-aurore-hote>:not(.fx-aurore){position:relative;z-index:1}
 .fx-aurore{position:absolute;left:0;top:0;width:100%;height:var(--fx-aurore-h,160px);pointer-events:none;z-index:0;
- -webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
+ -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 50%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 50%,transparent)}
 `;
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

@@ -42,6 +42,20 @@ export function creerVignette(hote, fx, reglages, mots = MOTS, { grande = false 
     c.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: b.left + b.width * v.viser[0], clientY: b.top + b.height * v.viser[1] }));
   };
   requestAnimationFrame(viser);
-  const jouer = () => (v?.jouer ? v.jouer(racine) : moteur.rejouer(fx.id));
+  /* effets au curseur seul : « Rejouer » fait passer un curseur simulé sur la carte */
+  const balayer = () => {
+    const c = racine.querySelector("[data-fx-carte]");
+    if (!c?.isConnected) return;
+    const depart = performance.now();
+    const pas = (t) => {
+      if (!c.isConnected) return;
+      const k = Math.min(1, (t - depart) / 1100), b = c.getBoundingClientRect();
+      c.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: b.left + b.width * (0.08 + 0.84 * k), clientY: b.top + b.height * (0.5 - 0.38 * Math.sin(k * Math.PI)) }));
+      if (k < 1) requestAnimationFrame(pas);
+      else viser();
+    };
+    requestAnimationFrame(pas);
+  };
+  const jouer = () => (v?.jouer ? v.jouer(racine) : v?.viser ? balayer() : moteur.rejouer(fx.id));
   return { racine, moteur, jouer, reposer: () => setTimeout(viser, 60) };
 }

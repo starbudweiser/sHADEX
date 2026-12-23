@@ -84,6 +84,7 @@ const T = {
   copierTout: ["Copier", "Copy", "Copiar", "Copia"],
   consigne: ["Ajoute à mon projet l'effet d'interface « {0} ». Adapte le code ci-dessous à la technologie du projet, garde les réglages indiqués et respecte le mouvement réduit.", "Add the “{0}” interface effect to my project. Adapt the code below to the project's technology, keep the listed settings and respect reduced motion.", "Añade a mi proyecto el efecto de interfaz «{0}». Adapta el código a la tecnología del proyecto, conserva los ajustes indicados y respeta el movimiento reducido.", "Aggiungi al mio progetto l'effetto di interfaccia «{0}». Adatta il codice alla tecnologia del progetto, mantieni le impostazioni indicate e rispetta il movimento ridotto."],
   grainUI: ["Grain mat sur sHADEX", "Matte grain on sHADEX", "Grano mate en sHADEX", "Grana opaca su sHADEX"],
+  listesUI: ["Listes déroulantes animées", "Animated drop-down lists", "Listas desplegables animadas", "Elenchi a discesa animati"],
   flouDialogue: ["Flou derrière les dialogues", "Blur behind dialogs", "Desenfoque tras los diálogos", "Sfocatura dietro i dialoghi"],
   labo: ["Laboratoire", "Lab", "Laboratorio", "Laboratorio"],
   laboSous: ["Idées rarement vues, encore à l'essai.", "Rarely seen ideas, still being tried out.", "Ideas poco vistas, aún en prueba.", "Idee poco viste, ancora in prova."],
