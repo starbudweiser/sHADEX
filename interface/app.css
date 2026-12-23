@@ -253,3 +253,11 @@ body.fx-grain :is(.fen,.bandeau,.pan,.scene,.vig,.monte,.echange,.feuille,dialog
 .menu-liste button[aria-selected="true"]::after{content:"✓";position:absolute;right:9px}
 .menu-liste button:focus-visible{outline:none}
 .menu-liste .fx-glisse{position:absolute;left:0;top:0;border-radius:6px;background:var(--surface-hover);pointer-events:none}
+/* liste rangée par thèmes repliables */
+.liste .corps{display:flex;flex-direction:column;gap:2px;flex:none}.liste .corps[hidden]{display:none}
+.liste button.rub,.fen[data-d="mat"] .liste button.rub{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;column-gap:7px;flex:none;padding:8px 6px;font-weight:700;color:var(--text-strong);background:none}
+.fen[data-d="mat"] .liste button.rub:hover{background:var(--surface-hover)}
+.liste .rub i{justify-self:center;width:6px;height:6px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .18s}
+.liste .rub[aria-expanded="true"] i{transform:rotate(45deg)}
+.liste .rub .nb{color:var(--text-muted);font-weight:400}
+.liste .corps>button{padding-left:14px!important}

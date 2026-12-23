@@ -80,13 +80,31 @@ function demontrer(s, id) {
 function liste(surChoix) {
   const n = el(`<div class="liste"></div>`);
   const clair = document.documentElement.dataset.theme === "light";
-  cat.forEach((f) => {
-    const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : ""}">${clair && !f.themes.includes("clair") ? "☾" : ""}</span></button>`);
-    b.title = f.nom;
-    b.onclick = () => surChoix(f.id);
-    const r = rubrique(f);
-    if (r && !n.querySelector(`[data-r="${r}"]`)) n.append(el(`<p class="h rubrique" data-r="${r}">${L(r)}</p>`));
-    n.append(b);
+  /* un thème par famille ; les photos et le laboratoire ont le leur ; l'unique « shader » rejoint la lumière */
+  const theme = (f) => rubrique(f) ?? (f.famille === "shader" ? "lumière" : f.famille);
+  const actuel = cat.find((f) => f.id === prefs.sel);
+  const ouverts = new Set((prefs.ouverts ?? (actuel ? theme(actuel) : "")).split(",").filter(Boolean));
+  const groupes = new Map();
+  cat.forEach((f) => groupes.set(theme(f), [...(groupes.get(theme(f)) ?? []), f]));
+  groupes.forEach((effets, cle) => {
+    const nom = cle === "photo" || cle === "labo" ? L(cle) : famille(cle);
+    const t = el(`<button class="rub" aria-expanded="${ouverts.has(cle)}"><i></i><span class="n">${esc(nom)}</span><span class="nb">${effets.length}</span></button>`);
+    const corps = el(`<div class="corps"${ouverts.has(cle) ? "" : " hidden"}></div>`);
+    t.onclick = () => {
+      corps.hidden = !corps.hidden;
+      t.setAttribute("aria-expanded", String(!corps.hidden));
+      if (corps.hidden) ouverts.delete(cle);
+      else ouverts.add(cle);
+      garder("ouverts", [...ouverts].join(","));
+      n.dispatchEvent(new Event("scroll"));
+    };
+    effets.forEach((f) => {
+      const b = el(`<button style="--pt:${PT[f.famille]}" class="${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<span class="n">${esc(f.nom)}</span><span class="tag" title="${clair && !f.themes.includes("clair") ? L("sombreSeul") : ""}">${clair && !f.themes.includes("clair") ? "☾" : ""}</span></button>`);
+      b.title = f.nom;
+      b.onclick = () => surChoix(f.id);
+      corps.append(b);
+    });
+    n.append(t, corps);
   });
   return n;
 }
