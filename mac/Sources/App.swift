@@ -275,8 +275,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
                   let appli = d.applis.first(where: { $0["nom"] == cible || $0["dossier"] == cible }), let dossier = appli["dossier"]
             else { return fin(.failure(Erreur("effet ou appli inconnus (voir shadex apps)"))) }
             if Agent.shared.occupe { return fin(.failure(Erreur(L("err.occupe")))) }
-            let but = (a["but"] as? String).map { " Pour : \($0)." } ?? ""
-            let demande = "Ajoute l'effet « \(f["nom"] ?? id) » (\(id)) dans \(appli["nom"] ?? "").\(but)\nRéglages : \(valeurs(f).sorted { $0.key < $1.key }.map { "\($0.key) = \(($0.value as? Double).map { String(format: "%g", $0) } ?? "\($0.value)")" }.joined(separator: ", "))"
+            let nomEffet = (f["noms"] as? [String: String])?[Langue.choisie] ?? f["nom"] as? String ?? id
+            let but = (a["but"] as? String).map { " " + L("demande.pour", $0) } ?? ""
+            let liste = valeurs(f).sorted { $0.key < $1.key }.map { "\($0.key) = \(($0.value as? Double).map { String(format: "%g", $0) } ?? "\($0.value)")" }.joined(separator: ", ")
+            let demande = L("demande.ajout", nomEffet, id, appli["nom"] ?? "") + but + "\n" + L("demande.reglages", liste)
             envoyer("agent", ["phase": "attente", "demande": demande, "appli": appli["nom"] ?? ""])
             // l'accord reste obligatoire quand la demande vient d'un agent extérieur
             Agent.shared.lancer(demande: demande, dossier: dossier, source: source(id), accordForce: true)

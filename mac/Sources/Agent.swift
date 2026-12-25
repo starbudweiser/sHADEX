@@ -90,7 +90,7 @@ final class Agent {
 
                     Tu travailles dans une copie du projet (le dossier courant). N'écris que dans ce dossier. \
                     Intègre l'effet en respectant le code existant, avec le moins de changements possible, \
-                    et termine par un résumé de deux phrases.
+                    et termine par un résumé de deux phrases en \(L("agent.langue")).
 
                     Code source de l'effet (module web autonome ; adapte-le à la technologie du projet) :
                     \(source)

@@ -38,6 +38,11 @@ private let textes: [String: [String]] = [
     "menu.fermer": ["Fermer", "Close", "Cerrar", "Chiudi"],
     "choisir.appli": ["Choisissez le dossier du projet de l'appli cible.", "Choose the project folder of the target app.", "Elige la carpeta del proyecto de la app de destino.", "Scegli la cartella del progetto dell'app di destinazione."],
     "choisir.bouton": ["Ajouter", "Add", "Añadir", "Aggiungi"],
+    "demande.ajout": ["Ajoute l'effet « %@ » (%@) dans %@.", "Add the “%@” effect (%@) to %@.", "Añade el efecto «%@» (%@) a %@.", "Aggiungi l'effetto «%@» (%@) a %@."],
+    "demande.pour": ["Pour : %@.", "For: %@.", "Para: %@.", "Per: %@."],
+    "demande.reglages": ["Réglages : %@", "Settings: %@", "Ajustes: %@", "Impostazioni: %@"],
+    // nom de la langue inséré dans la consigne (en français) donnée à l'agent
+    "agent.langue": ["français", "anglais", "espagnol", "italien"],
     "err.trop": ["Le projet est trop volumineux pour une copie de travail (plus de 500 Mo hors dépendances).", "The project is too large for a working copy (over 500 MB excluding dependencies).", "El proyecto es demasiado grande para una copia de trabajo (más de 500 MB sin dependencias).", "Il progetto è troppo grande per una copia di lavoro (oltre 500 MB senza dipendenze)."],
     "err.change": ["Un fichier a changé dans le projet depuis la proposition. Rien n'a été modifié : relancez la demande.", "A file changed in the project since the proposal. Nothing was modified: send the request again.", "Un archivo cambió en el proyecto desde la propuesta. No se modificó nada: repite la petición.", "Un file è cambiato nel progetto dopo la proposta. Nulla è stato modificato: ripeti la richiesta."],
     "err.occupe": ["Une demande est déjà en cours.", "A request is already running.", "Ya hay una petición en curso.", "Una richiesta è già in corso."],

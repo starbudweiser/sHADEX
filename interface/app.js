@@ -401,10 +401,11 @@ function exporter(f) {
 }
 
 /* ---------- appliquer un effet photo à sa propre image ---------- */
+const EN_LANGUE = { fr: "français", en: "anglais", es: "espagnol", it: "italien" }; // la consigne est en français, le refus est affiché
 const consignePhoto = (l, h, id) => `Tu regardes une photo de ${l} × ${h} px. Décris les zones qui peuvent s'animer de façon réaliste pour l'effet « ${id} », en JSON, sans aucun texte autour :
 {"version":1,"refus":[{"id":"${id}","raison":"…"}],"zones":[{"type":"eau","points":[[x,y],…],"horizon":0.62}]}
 Coordonnées de 0 à 1, origine en haut à gauche, 4 décimales. Types permis : eau (plan d'eau en perspective, donne "horizon"), liquide (contenu vu à travers un récipient, rentré de 10 px), surface (dessus du liquide), filet (jet qui tombe, donne "axe" : ligne centrale de la source à l'impact), caustique, reflet (bord fixe devant un filet), fenetre, lumiere (où tombe le jour), feuillage, flamme (la source seule, donne "axe" : [mèche, pointe]), herbe (tiges souples : hautes herbes, blé, roseaux), ciel (tout le ciel visible, donne "horizon" : hauteur y de l'horizon), plan (un relief et tout ce qui est dessous jusqu'au bas de l'image, donne "distance" de 0 = tout près à 1 = le plus loin), chaud (surface d'où sort la vapeur, "hauteur" facultative = hauteur du panache de 0 à 1), sol (sol mouillé ou flaque, donne "horizon"), pluie (là où l'on voit tomber la pluie, l'image entière en extérieur), cache (objet solide devant une zone).
-Suis le bord réel à 2 px près, en restant à l'intérieur de la matière : tout ce qui est solide reste dehors. eau-lac exige "eau" ; eau-verre "liquide" ou "caustique" ; vin-verse "filet" ; lumiere-ambiante "fenetre", "lumiere" ou "flamme" ; ciel-nuages "ciel" (ajoute un "plan" pour le sol) ; vent-feuillage "feuillage" ou "herbe" (contour large, "cache" précis sur le tronc, "pied" = hauteur y du sol pour une plante isolée) ; vapeur "chaud" ; flamme-bougie "flamme" (ajoute "lumiere" sur les surfaces éclairées) ; pluie "sol" ou "pluie" ; brume au moins deux "plan" (4 à 8, distances espacées d'au moins 0.08, crêtes suivies à 3 px). Si la photo ne montre pas vraiment ce qu'il faut, laisse "zones" vide et explique dans "refus".`;
+Suis le bord réel à 2 px près, en restant à l'intérieur de la matière : tout ce qui est solide reste dehors. eau-lac exige "eau" ; eau-verre "liquide" ou "caustique" ; vin-verse "filet" ; lumiere-ambiante "fenetre", "lumiere" ou "flamme" ; ciel-nuages "ciel" (ajoute un "plan" pour le sol) ; vent-feuillage "feuillage" ou "herbe" (contour large, "cache" précis sur le tronc, "pied" = hauteur y du sol pour une plante isolée) ; vapeur "chaud" ; flamme-bougie "flamme" (ajoute "lumiere" sur les surfaces éclairées) ; pluie "sol" ou "pluie" ; brume au moins deux "plan" (4 à 8, distances espacées d'au moins 0.08, crêtes suivies à 3 px). Si la photo ne montre pas vraiment ce qu'il faut, laisse "zones" vide et explique dans "refus", avec "raison" rédigée en ${EN_LANGUE[prefs.langue]}.`;
 const extraireJSON = (t) => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
 
 function maPhoto(f) {
@@ -596,6 +597,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && etat.feu
 systemeClair.addEventListener("change", () => prefs.theme === "auto" && rendre());
 rendre();
 setTimeout(jouerLogo, 700);
-appel("catalogue", { effets: brut.map(({ monter, vue, textes, icone: _i, ...f }) => ({ ...f, defauts: reglagesParDefaut(f) })) });
+appel("catalogue", { effets: brut.map(({ monter, vue, textes, icone: _i, ...f }) => ({
+  ...f, defauts: reglagesParDefaut(f),
+  noms: Object.fromEntries(LANGUES.map((l) => [l, brut.find((x) => x.id === f.id).textes?.[l]?.nom ?? TEXTES[l]?.[f.id]?.nom ?? f.nom])),
+})) });
 grainer();
 animerLesListes(() => prefs.listesUI, () => reglages["liste-deroulante"], reduit);
