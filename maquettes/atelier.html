@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8"><title>sHADEX Atelier · maquettes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column}
+button,select{font:inherit;color:inherit;background:var(--control);border:1px solid var(--border);border-radius:8px;padding:5px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#e8862e;border-color:#e8862e;color:#1a1208;font-weight:600}
+header{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border)}
+header b{color:var(--text-strong);margin-right:8px}header .sp{flex:1}
+main{flex:1;min-height:0;display:grid;position:relative}
+body[data-v=A] main{grid-template-columns:200px 1fr 280px}
+body[data-v=B] main{grid-template-columns:1fr}
+body[data-v=C] main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+.pan{background:var(--surface);padding:12px;overflow:auto}
+#arbre{border-right:1px solid var(--border)}#insp{border-left:1px solid var(--border)}
+body:not([data-v=A]) #arbre{display:none}
+body[data-v=B] #insp{position:absolute;width:264px;max-height:80%;border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 40px #0007;z-index:5}
+body[data-v=B] #insp.vide{display:none}
+body[data-v=C] #insp{border-left:0;border-top:1px solid var(--border);height:190px}
+body[data-v=C] #liste{display:flex;gap:8px;flex-wrap:wrap}body[data-v=C] #liste button{width:170px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:4px 0 8px}
+#arbre button,#liste button{display:block;width:100%;text-align:left;margin-bottom:6px}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+#poses div{display:flex;gap:6px;align-items:center;margin-bottom:4px}#poses span{flex:1}
+/* appli d'exemple */
+#app{padding:28px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+#app h1{font-size:22px;color:var(--text-strong)}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.carte{background:var(--surface-raised);border:1px solid var(--border);border-radius:12px;padding:16px;height:130px}
+.carte i{display:block;height:8px;border-radius:4px;background:var(--control-strong);margin-top:10px;width:70%}
+.barre{display:flex;gap:10px;flex-wrap:wrap}
+[data-type]{cursor:pointer}
+.choisi{outline:2px solid #e8862e!important;outline-offset:3px}
+</style>
+</head>
+<body data-v="A">
+<header><b>sHADEX Atelier</b><select aria-label="Application"><option>Appli Exemple</option></select>
+<button data-v="A" aria-pressed="true">A · Inspecteur</button><button data-v="B">B · Palette flottante</button><button data-v="C">C · Tiroir</button>
+<span class="sp"></span><button id="th">Sombre / sable</button><button id="exp">Envoyer à la session</button></header>
+<main>
+<nav id="arbre" class="pan"><h2>Éléments</h2></nav>
+<section id="app">
+ <h1 data-type="titre" data-nom="Titre">Mes projets</h1>
+ <div class="cartes" id="g1">
+  <div class="carte" data-type="carte" data-nom="Carte A">Projet A<i></i><i></i></div>
+  <div class="carte" data-type="carte" data-nom="Carte B">Projet B<i></i><i></i></div>
+  <div class="carte" data-type="carte" data-nom="Carte C">Projet C<i></i><i></i></div>
+ </div>
+ <div class="barre" id="g2"><button data-type="bouton" data-nom="Nouveau">Nouveau</button><button data-type="bouton" data-nom="Importer">Importer</button></div>
+</section>
+<aside id="insp" class="pan vide">
+ <h2 id="titre">Clique un élément de l'appli</h2>
+ <div class="seg" hidden><button data-p="un" aria-pressed="true">Cet élément</button><button data-p="type" aria-pressed="false">Tous ce type</button></div>
+ <div id="liste"></div><h2>Assignations</h2><div id="poses">Aucune</div>
+</aside>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const FX={"relief-cartes":["carte","data-fx-carte"],"halo-curseur":["carte","data-fx-carte"],"entree-cascade":["carte","data-fx-carte"],"braise-bouton":["bouton","data-fx-bouton"]};
+const mods={};for(const id in FX){try{mods[id]=(await import(`../effets/${id}/effet.js`)).effet}catch(e){console.error(id,e)}}
+const app=$("#app"), elements=$$("#app [data-type]"), poses=new Map(); let sel=null, portee="un", montes=[];
+for(const el of elements){const b=document.createElement("button");b.textContent=el.dataset.nom;b.onclick=()=>choisir(el);$("#arbre").append(b)}
+app.addEventListener("click",e=>{const el=e.target.closest("[data-type]");if(el)choisir(el,e)});
+const cle=()=>portee==="type"?"type:"+sel.dataset.type:"un:"+sel.dataset.nom;
+function choisir(el,e){sel=el;elements.forEach(x=>x.classList.toggle("choisi",x===el));
+ const i=$("#insp");i.classList.remove("vide");$(".seg").hidden=false;
+ if(e&&document.body.dataset.v==="B"){const m=$("main").getBoundingClientRect();i.style.left=Math.min(e.clientX+18,m.width-280)+"px";i.style.top=Math.max(8,Math.min(e.clientY-m.top,m.height-360))+"px"}
+ dessiner()}
+function dessiner(){if(!sel)return;$("#titre").textContent=sel.dataset.nom;
+ const l=$("#liste");l.replaceChildren();
+ for(const id in FX)if(FX[id][0]===sel.dataset.type&&mods[id]){const b=document.createElement("button");b.textContent=mods[id].nom;b.setAttribute("aria-pressed",!!poses.get(cle())?.has(id));
+  b.onclick=()=>{const s=poses.get(cle())??new Set();s.has(id)?s.delete(id):s.add(id);s.size?poses.set(cle(),s):poses.delete(cle());appliquer();dessiner()};l.append(b)}
+ if(!l.children.length)l.textContent="Effets de ce type : dans la version finale.";
+ const p=$("#poses");p.replaceChildren();if(!poses.size)p.textContent="Aucune";
+ for(const[k,s]of poses)for(const id of s){const d=document.createElement("div"),t=document.createElement("span");t.textContent=(k.startsWith("type:")?"Tous les "+k.slice(5)+"s":k.slice(3))+" · "+mods[id].nom;const x=document.createElement("button");x.textContent="×";x.onclick=()=>{s.delete(id);s.size||poses.delete(k);appliquer();dessiner()};d.append(t,x);p.append(d)}}
+function appliquer(){montes.forEach(m=>m.detruire());montes=[];
+ elements.forEach(e=>{e.removeAttribute("data-fx-carte");e.removeAttribute("data-fx-bouton")});
+ const racines=new Map();
+ for(const[k,s]of poses)for(const id of s){const[type,attr]=FX[id];const cibles=k.startsWith("type:")?elements.filter(e=>e.dataset.type===type):elements.filter(e=>e.dataset.nom===k.slice(3));
+  cibles.forEach(e=>e.setAttribute(attr,""));cibles.forEach(e=>racines.set(id,e.parentElement))}
+ for(const[id,r]of racines){const fx=mods[id];const m=fx.monter(r,Object.fromEntries(fx.parametres.map(p=>[p.cle,p.defaut])),{mouvementReduit:()=>false,theme:()=>document.documentElement.dataset.theme==="light"?"clair":"sombre",compter(){}});montes.push(m);m.rejouer?.()}}
+$$("header [data-v]").forEach(b=>b.onclick=()=>{document.body.dataset.v=b.dataset.v;$("#insp").style.cssText="";$$("header [data-v]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+$$("[data-p]").forEach(b=>b.onclick=()=>{portee=b.dataset.p;$$("[data-p]").forEach(x=>x.setAttribute("aria-pressed",x===b));dessiner()});
+$("#th").onclick=()=>{const d=document.documentElement.dataset;d.theme=d.theme==="light"?"dark":"light"};
+$("#exp").onclick=()=>{$("#exp").textContent="Envoyé (simulé)"};
+</script>
+</body>
+</html>

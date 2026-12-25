@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head><meta charset="utf-8"><title>Appli Exemple</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,system-ui,sans-serif;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}h1{font-size:22px;color:var(--text-strong)}
+nav{display:flex;gap:6px;margin-bottom:16px}
+button,input{font:inherit;color:inherit;background:var(--control);border:1px solid var(--border);border-radius:8px;padding:7px 14px;cursor:pointer}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:18px}
+.carte{background:var(--surface-raised);border:1px solid var(--border);border-radius:12px;padding:16px;height:120px}
+ul{list-style:none;margin-top:14px;padding:0}li{padding:9px 10px;border-bottom:1px solid var(--border)}
+dialog{margin:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);padding:20px}
+</style></head>
+<body>
+<header><h1>Mes projets</h1><button id="nouveau">Nouveau</button></header>
+<nav><button role="tab">En cours</button><button role="tab">Terminés</button></nav>
+<section class="cartes"><div class="carte">Projet A</div><div class="carte">Projet B</div><div class="carte">Projet C</div></section>
+<input placeholder="Rechercher un projet">
+<ul><li>Maquettes validées</li><li>Icône à dessiner</li><li>Notes de version</li></ul>
+<dialog><p>Nouveau projet</p><br><button id="fermer">Fermer</button></dialog>
+<script>
+const d=document.querySelector("dialog");
+document.getElementById("nouveau").onclick=()=>d.showModal();
+document.getElementById("fermer").onclick=()=>d.close();
+</script>
+</body></html>

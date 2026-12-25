@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>sHADEX Atelier</title>
+<meta name="claude:search" content="Atelier d'effets d'interface : on ouvre la maquette d'une application, on clique un élément et on lui assigne un effet visuel, pour lui seul ou pour tous ceux de son type. Inspecteur sombre à trois colonnes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="atelier.css">
+</head>
+<body>
+<header>
+ <b>sHADEX Atelier</b>
+ <select id="applis" aria-label="Application"></select>
+ <label class="btn">Ouvrir un fichier…<input id="fichier" type="file" accept=".html,.htm" hidden></label>
+ <button id="mode" aria-pressed="false" title="En mode Utiliser, l'appli réagit normalement">Utiliser l'appli</button>
+ <span class="sp"></span><span id="etat"></span>
+ <button id="copier">Copier les assignations</button>
+</header>
+<main>
+ <nav class="pan"><h2>Éléments</h2><div id="arbre"></div></nav>
+ <iframe id="vue" title="Maquette"></iframe>
+ <aside class="pan">
+  <h2 id="titre">Clique un élément de l'appli</h2>
+  <div class="seg" hidden><button data-p="un" aria-pressed="true">Cet élément</button><button data-p="type" aria-pressed="false">Tous ce type</button></div>
+  <select id="type" hidden aria-label="Type de l'élément"></select>
+  <input id="cherche" type="search" placeholder="Chercher un effet" hidden>
+  <div id="liste"></div>
+  <div id="reglages"></div>
+  <h2>Assignations</h2><div id="poses">Aucune</div>
+ </aside>
+</main>
+<textarea id="secours" hidden readonly></textarea>
+<script type="module" src="atelier.js"></script>
+</body>
+</html>
