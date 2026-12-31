@@ -12,7 +12,7 @@ Téléchargez le zip de la dernière version, décompressez-le et glissez sHADEX
 
 ![La fenêtre principale](img/atelier-fr.png)
 
-- À gauche, les 62 effets rangés par thèmes repliables : Flou, Transition, Lumière, Relief 3D, Particules, Matière, Retour visuel, Photos, Laboratoire.
+- À gauche, les 102 effets rangés par thèmes repliables : Texte, Données, Flou, Transition, Lumière, Relief 3D, Particules, Matière, Retour visuel, Photos, Laboratoire.
 - Au centre, la scène où l'effet tourne en direct.
 - À droite, les réglages (appliqués et enregistrés aussitôt), puis la fiche : rôle, coût au repos et en action, carte graphique, mouvement réduit.
 - Sous la scène, le champ « Demander à l'IA » ouvre la feuille « Utiliser dans… » avec votre phrase.

@@ -59,7 +59,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         // barre d'outils vide : les boutons de fenêtre se centrent dans le bandeau de 52 px
         fenetre.toolbar = NSToolbar()
         fenetre.toolbarStyle = .unified
-        fenetre.minSize = NSSize(width: 900, height: 560)
+        fenetre.minSize = NSSize(width: 1060, height: 640)
         fenetre.isReleasedWhenClosed = false
         fenetre.delegate = self
         fenetre.contentView = web

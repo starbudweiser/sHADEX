@@ -12,7 +12,7 @@ Download the zip from the latest release, unzip it and drag sHADEX into Applicat
 
 ![Main window](img/atelier-en.png)
 
-- On the left, the 62 effects in folding themes: Blur, Transition, Light, 3D relief, Particles, Material, Feedback, Photos, Lab.
+- On the left, the 102 effects in folding themes: Text, Data, Blur, Transition, Light, 3D relief, Particles, Material, Feedback, Photos, Lab.
 - In the middle, the stage where the effect runs live.
 - On the right, the settings (applied and saved at once), then the details: purpose, cost idle and running, graphics, reduced motion.
 - Below the stage, the "Ask the AI" field opens the "Use in…" sheet with your sentence.

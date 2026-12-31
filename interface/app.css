@@ -238,7 +238,7 @@ dialog textarea{padding:12px 14px}
 .liste .rubrique{margin:12px 6px 4px;text-transform:uppercase;flex:none}
 .grille>.rubrique{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:10px 2px 0;align-self:end}
 .grille>.rubrique h2{margin:0;font-size:16px;color:var(--text-strong)}.grille>.rubrique span{color:var(--text-muted)}
-.grille{grid-auto-rows:minmax(min-content,auto)}.grille>.vig{height:236px}
+.grille{grid-auto-rows:minmax(min-content,auto)}.grille>.vig{height:auto}.grille>.vig .scene{flex:none;height:190px}
 /* description d'un effet : lisible, et centrée sur la hauteur du titre */
 .titre h1{line-height:24px}
 .titre small{font-size:14px;line-height:24px;position:relative;top:1px;margin-left:4px}
@@ -261,3 +261,5 @@ body.fx-grain :is(.fen,.bandeau,.pan,.scene,.vig,.monte,.echange,.feuille,dialog
 .liste .rub[aria-expanded="true"] i{transform:rotate(45deg)}
 .liste .rub .nb{color:var(--text-muted);font-weight:400}
 .liste .corps>button{padding-left:14px!important}
+/* fenêtre étroite : la scène garde une marge, rien ne touche les bords */
+@media (max-width:1240px){.vg.grande{padding:0 18px}.fen[data-d="mat"] .atelier{grid-template-columns:262px minmax(0,1fr) 230px!important}.fen[data-d="mat"] .atelier~.echange{left:284px;right:252px}.fen[data-d="mat"] .liste button{font-size:12.5px}}

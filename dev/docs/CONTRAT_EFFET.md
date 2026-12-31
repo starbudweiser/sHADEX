@@ -13,12 +13,12 @@ export const effet = {
 };
 // ctx = { mouvementReduit: () => bool, theme: () => "sombre"|"clair", compter: (ms) => void }
 ```
-`famille` : "flou", "transition", "shader", "lumière", "relief 3D", "particules", "matière" ou "retour".
+`famille` : "flou", "transition", "shader", "lumière", "relief 3D", "particules", "matière", "texte", "données" ou "retour".
 
 ## La vue (ce que l'utilisateur voit)
 - UN seul objet, grand et lisible, qui montre le comportement de l'effet. Pas de fausse interface (ni menu, ni barre).
 - La même `vue` sert en vignette (environ 260 × 190 px) et en grand (environ 600 × 400 px). `racine` est un `div.vg.vg-<id>` (plus `.grande` en grand) qui remplit la case et centre son contenu en flex ; `racine` porte elle-même les classes posées par `monter`.
-- `html` : contenu de `racine`. `css` : injectée une fois, sélecteurs préfixés `.vg-<id>`, tailles en plus grand sous `.vg-<id>.grande`. Couleurs par les variables Socle : --bg --surface --surface-raised --control --control-strong --border --text --text-strong --text-muted --accent-fill --action --success. Textes dans l'objet : aucun (des barres en aplat à la place), sauf un chiffre.
+- `html` : contenu de `racine`. `css` : injectée une fois, sélecteurs préfixés `.vg-<id>`, tailles en plus grand sous `.vg-<id>.grande`. Couleurs par les variables Socle : --bg --surface --surface-raised --control --control-strong --border --text --text-strong --text-muted --accent-fill --action --success. Textes dans l'objet : aucun (des barres en aplat à la place), sauf un chiffre, ou quand l'effet porte sur du texte : `data-mot="cle"` dans le html et `vue.mots = { fr: { cle }, en, es, it }`, posés avant `monter`.
 - `repos(racine)` : état montré sans interaction. `jouer(racine)` : ce qui se passe au survol de la vignette et sur « Rejouer ». Sans `jouer`, `rejouer()` de l'instance est appelé. `force` : réglages accentués pour la vignette seulement. `viser` : [x, y] en fractions, position du curseur simulé sur `[data-fx-carte]`.
 - `monter` écoute sur `racine` et vise ses éléments par `data-fx-*`.
 
@@ -44,3 +44,9 @@ Effets rarement vus, utiles à l'interface : ajouter `labo: true` à la fiche. L
 
 ## Section Photos
 Effets appliqués à une photo ou une illustration : `photo: true`. Le shader lit la photo par `sampler2D` (voir labo/gl.js). Ils peuvent tourner en boucle, mais SEULEMENT quand l'image est visible (IntersectionObserver), la fenêtre active (document.hidden), et pendant le survol en vignette ; en grand, boucle à 30 images/s au plus, interrupteur « Animer » dans les paramètres ; mouvement réduit : image fixe. Canvas plafonné à 900 px.
+
+## Banc d'essai (sans fenêtre)
+`node dev/tools/banc.mjs <id> [<id>…]` contrôle la fiche, les traductions, l'arrêt au repos et `detruire()`, puis capture une planche (repos et 5 instants, sombre et sable, vignettes, mouvement réduit). `--plein <ms>` donne une image en grand, `--souris "0.2,0.5 0.8,0.5" [--clic]` passe un vrai curseur.
+
+## Noms propres à chaque effet
+Dans le Catalogue, tous les effets vivent dans la même page : une variable CSS, une classe, une `@property` ou un `@keyframes` porte toujours un nom propre à l'effet (`--fx-<effet>-…`). Une `@property` est globale : un nom court comme `--fx-o` change la valeur par défaut chez tous les autres.

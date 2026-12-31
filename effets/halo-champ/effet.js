@@ -5,14 +5,14 @@
  */
 
 const CSS = `
-.fx-halo [data-fx-champ]{position:relative}
-.fx-halo [data-fx-champ]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transform:scale(1.035,1.14);
+.fx-halo-champ [data-fx-champ]{position:relative}
+.fx-halo-champ [data-fx-champ]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transform:scale(1.035,1.14);
  box-shadow:0 0 0 1px color-mix(in srgb,var(--fx-halo-couleur,var(--accent-fill)) 80%,transparent),
   0 0 var(--fx-halo-etendue,22px) 2px color-mix(in srgb,var(--fx-halo-couleur,var(--accent-fill)) var(--fx-halo-force,45%),transparent);
  transition:opacity var(--fx-halo-duree,.35s) ease,transform var(--fx-halo-duree,.35s) cubic-bezier(.2,.8,.2,1)}
-.fx-halo [data-fx-champ]:focus-within::after,.fx-halo [data-fx-champ][data-fx-actif]::after,.fx-halo.fx-halo-demo [data-fx-champ]::after{opacity:1;transform:none}
-.fx-halo.fx-halo-eteint [data-fx-champ]::after{opacity:0!important;transform:scale(1.035,1.14)!important;transition:none!important}
-[data-fx-reduit] .fx-halo [data-fx-champ]::after,[data-fx-reduit].fx-halo [data-fx-champ]::after{transform:none!important;transition:none!important}
+.fx-halo-champ [data-fx-champ]:focus-within::after,.fx-halo-champ [data-fx-champ][data-fx-actif]::after,.fx-halo-champ.fx-halo-demo [data-fx-champ]::after{opacity:1;transform:none}
+.fx-halo-champ.fx-halo-eteint [data-fx-champ]::after{opacity:0!important;transform:scale(1.035,1.14)!important;transition:none!important}
+[data-fx-reduit] .fx-halo-champ [data-fx-champ]::after,[data-fx-reduit].fx-halo-champ [data-fx-champ]::after{transform:none!important;transition:none!important}
 `;
 
 export const effet = {
@@ -59,7 +59,7 @@ export const effet = {
 
   monter(racine, reglages) {
     const liberer = injecter("fx-halo-champ-css", CSS);
-    racine.classList.add("fx-halo");
+    racine.classList.add("fx-halo-champ");
     let r = { ...reglages };
     let minuteur = 0;
     const rejouer = () => {
@@ -84,7 +84,7 @@ export const effet = {
       rejouer,
       detruire() {
         clearTimeout(minuteur);
-        racine.classList.remove("fx-halo", "fx-halo-demo", "fx-halo-eteint");
+        racine.classList.remove("fx-halo-champ", "fx-halo-demo", "fx-halo-eteint");
         for (const k of ["etendue", "force", "duree"]) racine.style.removeProperty(`--fx-halo-${k}`);
         racine.querySelectorAll("[data-fx-actif]").forEach((e) => e.removeAttribute("data-fx-actif"));
         liberer();

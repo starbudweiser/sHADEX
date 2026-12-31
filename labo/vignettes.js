@@ -30,7 +30,9 @@ export function creerVignette(hote, fx, reglages, mots = MOTS, { grande = false 
   if (fx.vue?.css && !document.getElementById(`vue-${fx.id}`)) document.head.appendChild(Object.assign(document.createElement("style"), { id: `vue-${fx.id}`, textContent: fx.vue.css }));
   hote.innerHTML = `<div class="vg vg-${fx.id}${grande ? " grande" : ""}">${v?.html ?? `<b class="vg-sans">${fx.nom}</b>`}</div>`;
   const racine = hote.firstChild;
-  racine.querySelectorAll("[data-mot]").forEach((e) => (e.textContent = mots[e.dataset.mot]));
+  // un effet peut porter ses propres mots, dans les 4 langues : vue.mots = { fr: { cle: "…" }, en, es, it }
+  const siens = fx.vue?.mots?.[document.documentElement.lang] ?? fx.vue?.mots?.fr;
+  racine.querySelectorAll("[data-mot]").forEach((e) => (e.textContent = siens?.[e.dataset.mot] ?? mots[e.dataset.mot]));
   const moteur = creerMoteur(racine);
   // en grand : les vrais réglages ; en vignette : forcés pour que l'effet se lise en petit
   moteur.monter(fx, { ...reglages, ...(grande ? {} : v?.force) });

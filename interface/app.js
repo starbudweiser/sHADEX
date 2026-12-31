@@ -9,7 +9,7 @@ import { L, LANGUES, choisirLangue, famille } from "./i18n.js";
 // dans la maquette, la page parente joue le rôle de la coque
 const natif = window.webkit?.messageHandlers?.shadex ?? (window.parent !== window ? window.parent.sxMaquette : undefined);
 const appel = (cmd, args = {}) => (natif ? natif.postMessage({ cmd, args }) : Promise.resolve(null));
-const PT = { flou: "#8fb3e0", transition: "#a894f0", shader: "#8fd0b4", "lumière": "#e8c87a", "relief 3D": "#e2a0b8", particules: "#e8a57a", "matière": "#b7ad98", retour: "#9fcf9a" };
+const PT = { flou: "#8fb3e0", transition: "#a894f0", shader: "#8fd0b4", "lumière": "#e8c87a", "relief 3D": "#e2a0b8", particules: "#e8a57a", "matière": "#b7ad98", retour: "#9fcf9a", texte: "#d9c7a0", "données": "#c9a27e" };
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -209,15 +209,38 @@ const VUES = {
     const corps = el(`<div class="catalogue"><div class="grille"></div></div>`);
     fen.append(t, corps);
     const grille = $(".grille", corps);
+    const montages = new Map();
+    /* montées une à une, 8 ms par image au plus : le défilement reste fluide */
+    const file = [];
+    let image = 0;
+    const suivantes = () => {
+      const debut = performance.now();
+      while (file.length && performance.now() - debut < 8) montages.get(file.shift())();
+      image = file.length ? requestAnimationFrame(suivantes) : 0;
+    };
+    const aVoir = new IntersectionObserver((vus) => {
+      vus.forEach((x) => { if (x.isIntersecting) { aVoir.unobserve(x.target); file.push(x.target); } });
+      image ||= requestAnimationFrame(suivantes);
+    }, { root: grille, rootMargin: "700px 0px" });
+    vivants.push({ detruire: () => { aVoir.disconnect(); cancelAnimationFrame(image); file.length = 0; } });
     cat.forEach((f) => {
       const v = el(`<div class="vig ${etat.fiche && f.id === prefs.sel ? "on" : ""}" tabindex="0"><div class="scene"><div class="hote"></div></div><div class="txt" style="--pt:${PT[f.famille]}"><b>${icone(f.id, f.icone)}${esc(f.nom)}</b><span>${esc(f.resume)}</span></div></div>`);
       const r = rubrique(f);
       if (r && !grille.querySelector(`[data-r="${r}"]`)) grille.append(el(`<div class="rubrique" data-r="${r}"><h2>${L(r)}</h2><span>${L(`${r}Sous`)}</span></div>`));
       grille.append(v);
-      const g = creerVignette($(".hote", v), f, reglages[f.id], mots());
-      vivants.push(g.moteur);
-      v.onpointerenter = g.jouer;
-      v.onpointerleave = g.reposer;
+      /* une centaine d'effets : chaque vignette n'est montée qu'à l'approche de l'écran */
+      let g = null;
+      const monter = () => {
+        if (g) return g;
+        aVoir.unobserve(v);
+        g = creerVignette($(".hote", v), f, reglages[f.id], mots());
+        vivants.push(g.moteur);
+        return g;
+      };
+      montages.set(v, monter);
+      aVoir.observe(v);
+      v.onpointerenter = () => monter().jouer();
+      v.onpointerleave = () => g?.reposer();
       v.onclick = () => { etat.jouer = !etat.fiche; etat.fiche = true; etat.reduite = false; garder("sel", f.id); rendre(); };
       v.onkeydown = (e) => { if (e.key === "Enter") v.onclick(); };
     });
@@ -343,6 +366,9 @@ async function codeExport(f, format) {
   const gl = photo || module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
   const valeurs = JSON.stringify(reglages[f.id], null, 2);
   const source = brut.find((x) => x.id === f.id);
+  const modele = document.createElement("template");
+  modele.innerHTML = source.vue?.html ?? "";
+  modele.content.querySelectorAll("[data-mot]").forEach((e) => { e.textContent = source.vue.mots?.[prefs.langue]?.[e.dataset.mot] ?? mots()[e.dataset.mot] ?? ""; });
   const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}${video ? `\n// ===== labo/boucle.js (boucle vidéo de l'exemple, à placer dans labo/) =====\n${video}` : ""}${matiere ? `\n// ===== labo/matiere.js (détourage de la matière, à placer dans labo/) =====\n${matiere}` : ""}${nuage ? `\n// ===== labo/nuage.js (moteur des nuages de pixels, à placer dans labo/) =====\n${nuage}` : ""}`;
   const usage = `<!-- ===== exemple.html (à servir en local, les modules ne se chargent pas en file://) ===== -->
 <!doctype html>
@@ -354,7 +380,7 @@ body{margin:0;height:100vh;background:var(--bg);color:var(--text);font:14px syst
 .vg img{display:block;width:100%;height:100%;object-fit:cover}
 ${source.vue?.css ?? ""}
 </style>
-<div class="vg vg-${f.id} grande" id="scene">${source.vue?.html ?? "<!-- vos éléments, avec les attributs data-fx-* visés par l'effet -->"}</div>
+<div class="vg vg-${f.id} grande" id="scene">${modele.innerHTML || "<!-- vos éléments, avec les attributs data-fx-* visés par l'effet -->"}</div>
 <script type="module">
 import { effet } from "./effets/${f.id}/effet.js";
 const reglages = ${valeurs};

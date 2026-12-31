@@ -127,6 +127,8 @@ export const FAMILLES_L = {
   "relief 3D": ["Relief 3D", "3D relief", "Relieve 3D", "Rilievo 3D"],
   particules: ["Particules", "Particles", "Partículas", "Particelle"],
   "matière": ["Matière", "Material", "Material", "Materia"],
+  texte: ["Texte", "Text", "Texto", "Testo"],
+  "données": ["Données", "Data", "Datos", "Dati"],
   retour: ["Retour visuel", "Feedback", "Respuesta visual", "Riscontro"],
 };
 export const famille = (f) => FAMILLES_L[f]?.[i] ?? f;
