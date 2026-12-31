@@ -13,7 +13,16 @@ const cadre = document.querySelector(".cadre"), iframe = cadre.querySelector("if
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const demande = "Ajoute « Flou derrière les panneaux » à Appli A, sur la fenêtre de confirmation.";
 const agent = (s, a) => s.w.sx.agent({ demande, appli: "Appli A", ...a });
+/* fonctions proposées, pas encore dans l'appli : maquettes/fonctions.js les joue dans l'interface */
+const proposee = async (s, nom) => {
+  s.d.head.append(Object.assign(s.d.createElement("link"), { rel: "stylesheet", href: "../maquettes/fonctions.css" }));
+  s.d.body.append(Object.assign(s.d.createElement("script"), { type: "module", src: `../maquettes/fonctions.js?nom=${nom}&${Date.now()}` }));
+};
 const ECRANS = {
+  "✦ Code natif": { faire: (s) => proposee(s, "code") },
+  "✦ Besoin": { faire: (s) => proposee(s, "besoin") },
+  "✦ Ordonnance": { faire: (s) => proposee(s, "ordonnance") },
+  "✦ Signature": { faire: (s) => proposee(s, "signature") },
   "Atelier": {},
   "Catalogue": { vue: "B" },
   "Fiche": { vue: "B", faire: (s) => s.d.querySelectorAll(".vig")[3].click() },
@@ -58,4 +67,4 @@ for (const [theme, nom] of [["dark", "☾ Sombre"], ["light", "☀︎ Sable"]]) 
   b.onclick = () => { prefs.theme = theme; montrer(courant); };
   outils.append(b);
 }
-montrer("Atelier");
+montrer(decodeURIComponent(location.hash.slice(1)) in ECRANS ? decodeURIComponent(location.hash.slice(1)) : "✦ Besoin");
