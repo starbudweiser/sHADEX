@@ -38,6 +38,8 @@ private let textes: [String: [String]] = [
     "menu.fermer": ["Fermer", "Close", "Cerrar", "Chiudi"],
     "choisir.appli": ["Choisissez le dossier du projet de l'appli cible.", "Choose the project folder of the target app.", "Elige la carpeta del proyecto de la app de destino.", "Scegli la cartella del progetto dell'app di destinazione."],
     "choisir.bouton": ["Ajouter", "Add", "Añadir", "Aggiungi"],
+    "enregistrer.dossier": ["Un dossier « %@ » sera créé à cet endroit.", "A “%@” folder will be created here.", "Se creará una carpeta «%@» en este lugar.", "Qui verrà creata una cartella «%@»."],
+    "enregistrer.bouton": ["Enregistrer ici", "Save Here", "Guardar aquí", "Salva qui"],
     "demande.ajout": ["Ajoute l'effet « %@ » (%@) dans %@.", "Add the “%@” effect (%@) to %@.", "Añade el efecto «%@» (%@) a %@.", "Aggiungi l'effetto «%@» (%@) a %@."],
     "demande.pour": ["Pour : %@.", "For: %@.", "Para: %@.", "Per: %@."],
     "demande.reglages": ["Réglages : %@", "Settings: %@", "Ajustes: %@", "Impostazioni: %@"],

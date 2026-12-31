@@ -31,11 +31,35 @@ final class Agent {
         }
     }
 
+    /// Lit le fil de Claude Code (une ligne de JSON à la fois). Le travail est fini dès le bilan du tour : on n'attend ni la ligne
+    /// « result » ni la fermeture du programme, qu'un crochet de fin (Stop) de l'utilisateur peut retenir des heures.
+    private struct Fil {
+        private var dernier = ""
+        private(set) var texte = "", fini = false, bon = false
+
+        /// Rend les outils appelés sur cette ligne, ou nil si ce n'est pas du JSON.
+        mutating func lire(_ ligne: Data) -> [[String: Any]]? {
+            guard let j = (try? JSONSerialization.jsonObject(with: ligne)) as? [String: Any] else { return nil }
+            var outils: [[String: Any]] = []
+            switch j["type"] as? String {
+            case "assistant":
+                for c in ((j["message"] as? [String: Any])?["content"] as? [[String: Any]]) ?? [] {
+                    if c["type"] as? String == "text" { dernier = c["text"] as? String ?? "" }
+                    if c["type"] as? String == "tool_use" { dernier = ""; outils.append(c) }
+                }
+            case "result": if !fini { (texte, bon, fini) = (j["result"] as? String ?? "", j["is_error"] as? Bool != true, true) }
+            case "system": if !fini, j["subtype"] as? String == "post_turn_summary", !dernier.isEmpty { (texte, bon, fini) = (dernier, true, true) }
+            default: break
+            }
+            return outils
+        }
+    }
+
     private static var analyse: Process? // fil principal seulement
     static func arreterAnalyse() { analyse?.terminate(); analyse = nil }
 
-    /// L'agent regarde une copie de l'image, en lecture seule, et rend son texte (le JSON des zones).
-    static func analyser(image: Data, consigne: String, fin: @escaping ([String: Any]) -> Void) {
+    /// L'agent regarde une copie de l'image, et le code du projet s'il y en a un, en lecture seule ; il rend son texte (du JSON).
+    static func analyser(image: Data, consigne: String, dossier projet: String? = nil, delai secondes: Double = 300, fin: @escaping ([String: Any]) -> Void) {
         let claude = executable("claude")
         guard let exe = claude ?? executable("codex") else { return fin([:]) }
         DispatchQueue.global(qos: .userInitiated).async {
@@ -47,7 +71,7 @@ final class Agent {
                 try image.write(to: dossier.appendingPathComponent("photo.jpg"))
                 p.executableURL = URL(fileURLWithPath: exe)
                 p.currentDirectoryURL = dossier
-                p.arguments = claude != nil ? ["-p", "--output-format", "text", "--tools", "Read", "--strict-mcp-config"]
+                p.arguments = claude != nil ? ["-p", "--output-format", "stream-json", "--verbose", "--tools", projet == nil ? "Read" : "Read,Glob,Grep", "--strict-mcp-config"] + (projet.map { ["--add-dir", $0] } ?? [])
                     : ["exec", "--sandbox", "read-only", "--skip-git-repo-check", "-i", "photo.jpg", "-"]
                 var env = ProcessInfo.processInfo.environment
                 env["PATH"] = "\((exe as NSString).deletingLastPathComponent):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
@@ -58,10 +82,23 @@ final class Agent {
                 ecrire("L'image est le fichier photo.jpg du dossier courant.\n\(consigne)", entree)
             } catch { return DispatchQueue.main.async { fin(["erreur": error.localizedDescription]) } }
             let delai = DispatchWorkItem { p.terminate() }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: delai)
-            let texte = String(data: sortie.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            DispatchQueue.global().asyncAfter(deadline: .now() + secondes, execute: delai)
+            var texte = "", fil = Fil()
+            if claude != nil {
+                var tampon = Data()
+                lecture: while case let d = sortie.fileHandleForReading.availableData, !d.isEmpty {
+                    tampon.append(d)
+                    while let n = tampon.firstIndex(of: 10) {
+                        let ligne = Data(tampon[tampon.startIndex..<n])
+                        tampon.removeSubrange(tampon.startIndex...n)
+                        _ = fil.lire(ligne)
+                        if fil.fini { p.terminate(); break lecture }
+                    }
+                }
+                texte = fil.texte
+            } else { texte = String(data: sortie.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? "" }
             p.waitUntilExit(); delai.cancel()
-            let ok = p.terminationStatus == 0 && texte.contains("{")
+            let ok = (fil.bon || p.terminationStatus == 0) && texte.contains("{")
             DispatchQueue.main.async { if analyse === p { analyse = nil }; fin(ok ? ["texte": texte] : ["erreur": texte.isEmpty ? L("err.agent") : String(texte.suffix(300))]) }
         }
     }
@@ -89,10 +126,11 @@ final class Agent {
                     \(demande)
 
                     Tu travailles dans une copie du projet (le dossier courant). N'écris que dans ce dossier. \
-                    Intègre l'effet en respectant le code existant, avec le moins de changements possible, \
+                    Réponds à la demande en respectant le code existant, avec le moins de changements possible, \
                     et termine par un résumé de deux phrases en \(L("agent.langue")).
 
-                    Code source de l'effet (module web autonome ; adapte-le à la technologie du projet) :
+                    Code et fiches joints par sHADEX (modules web autonomes, et version native quand elle existe ; \
+                    prends ce qui convient à la technologie du projet) :
                     \(source)
                     """, moi: moi)
                 }
@@ -113,7 +151,7 @@ final class Agent {
         p.environment = env
         let entree = Pipe(), sortie = Pipe()
         p.standardInput = entree; p.standardOutput = sortie; p.standardError = sortie
-        var tampon = Data(), resume = "", fin = ""
+        var tampon = Data(), fin = "", fil = Fil()
         let file = DispatchQueue(label: "shadex.agent")
         sortie.fileHandleForReading.readabilityHandler = { h in
             let d = h.availableData
@@ -123,13 +161,12 @@ final class Agent {
                 while let n = tampon.firstIndex(of: 10) {
                     let ligne = Data(tampon[tampon.startIndex..<n])
                     tampon.removeSubrange(tampon.startIndex...n)
-                    guard let j = (try? JSONSerialization.jsonObject(with: ligne)) as? [String: Any] else {
+                    guard let outils = fil.lire(ligne) else {
                         fin = String((fin + (String(data: ligne, encoding: .utf8) ?? "") + "\n").suffix(600))
                         continue
                     }
-                    if j["type"] as? String == "result" { resume = j["result"] as? String ?? "" }
-                    let contenu = ((j["message"] as? [String: Any])?["content"] as? [[String: Any]]) ?? []
-                    for c in contenu where c["type"] as? String == "tool_use" {
+                    if fil.fini { p.terminate() }
+                    for c in outils {
                         let chemin = ((c["input"] as? [String: Any])?["file_path"] as? String).map { ($0 as NSString).lastPathComponent } ?? ""
                         let etape = "\(c["name"] as? String ?? "") \(chemin)"
                         DispatchQueue.main.async { if moi == self.tour { self.informer(["etape": etape]) } }
@@ -142,16 +179,12 @@ final class Agent {
             let reste = sortie.fileHandleForReading.readDataToEndOfFile()
             file.async {
                 tampon.append(reste); tampon.append(10)
-                for l in tampon.split(separator: 10) {
-                    if let j = (try? JSONSerialization.jsonObject(with: Data(l))) as? [String: Any], j["type"] as? String == "result" {
-                        resume = j["result"] as? String ?? resume
-                    }
-                }
-                let texte = resume.isEmpty ? fin : resume
+                for l in tampon.split(separator: 10) { _ = fil.lire(Data(l)) }
+                let texte = fil.texte.isEmpty ? fin : fil.texte, bon = fil.bon || p.terminationStatus == 0
                 DispatchQueue.main.async {
                     guard moi == self.tour else { return }
                     self.processus = nil
-                    if p.terminationStatus != 0 { self.echec(texte.isEmpty ? L("err.agent") : texte) }
+                    if !bon { self.echec(texte.isEmpty ? L("err.agent") : texte) }
                     else { self.proposer(resume: texte) }
                 }
             }

@@ -196,7 +196,8 @@ export const effet = {
       }
       const p = pente(x);
       if (cible !== null) {
-        const pres = Math.abs(cible - x) < 0.3 && Math.abs(v) < 4;
+        // dans une pente, le poids tient la bille un peu en deçà du point visé : elle y est quand même arrivée
+        const pres = Math.abs(cible - x) < 0.3 + (cale ? 0 : g.r * 0.3 * r.attraction) && Math.abs(v) < 4;
         if (pres && cale && !prise) { aller(cible); v = 0; }
         else if (pres && !prise && !scenario) { cible = null; vivant = true; }
         else if (!prise || Math.abs(v) > 0.5) vivant = true;

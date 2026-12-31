@@ -150,14 +150,23 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         case "photo.analyser":
             guard let url = a["image"] as? String, let virgule = url.firstIndex(of: ","), let image = Data(base64Encoded: String(url[url.index(after: virgule)...])),
                   let consigne = a["consigne"] as? String else { return rendre(["erreur": L("err.agent")], nil) }
-            Agent.analyser(image: image, consigne: consigne) { rendre($0, nil) }
+            // le code n'est lu que dans un projet que l'utilisateur a lui-même ajouté
+            let dossier = (a["dossier"] as? String).flatMap { v in d.applis.contains { $0["dossier"] == v } ? v : nil }
+            Agent.analyser(image: image, consigne: consigne, dossier: dossier, delai: min(1200, max(60, a["delai"] as? Double ?? 300))) { rendre($0, nil) }
+            return
+        case "enregistrer":
+            let fichiers = (a["fichiers"] as? [[String: Any]] ?? []).compactMap { f -> (String, String)? in
+                guard let nom = f["nom"] as? String, let contenu = f["contenu"] as? String else { return nil }
+                return (nom, contenu)
+            }
+            enregistrer(fichiers, dossier: a["dossier"] as? String ?? "sHADEX") { rendre(["fait": $0], nil) }
             return
         case "photo.arreter": Agent.arreterAnalyse()
         case "agent.lancer":
-            if let demande = a["demande"] as? String, let dossier = a["dossier"] as? String, let id = a["effet"] as? String,
-               d.applis.contains(where: { $0["dossier"] == dossier }) {
+            if let demande = a["demande"] as? String, let dossier = a["dossier"] as? String, d.applis.contains(where: { $0["dossier"] == dossier }) {
+                let codes = (a["effets"] as? [String] ?? []).prefix(8).map { source($0) } + [a["source"] as? String ?? ""]
                 Agent.shared.arreter()
-                Agent.shared.lancer(demande: demande, dossier: dossier, source: source(id))
+                Agent.shared.lancer(demande: demande, dossier: dossier, source: codes.filter { !$0.isEmpty }.joined(separator: "\n\n"))
             }
         case "agent.arreter", "agent.refuser": Agent.shared.arreter()
         case "agent.appliquer": Agent.shared.appliquer()
@@ -177,6 +186,37 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         default: break
         }
         rendre([String: Any](), nil)
+    }
+
+    /// Écrit le code exporté : un fichier à l'endroit choisi, ou un dossier neuf quand il y en a plusieurs. Rien n'est remplacé sans accord.
+    private func enregistrer(_ fichiers: [(String, String)], dossier: String, fin: @escaping (Bool) -> Void) {
+        let sur = { (nom: String) in nom.range(of: "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.[a-z]+$", options: .regularExpression) != nil }
+        guard !fichiers.isEmpty, fichiers.allSatisfy({ sur($0.0) }), dossier.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil else { return fin(false) }
+        func ecrire(_ texte: String, _ u: URL) throws {
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try texte.write(to: u, atomically: true, encoding: .utf8)
+        }
+        func rapporter(_ travail: () throws -> Void) {
+            do { try travail(); fin(true) } catch { NSAlert(error: error).beginSheetModal(for: fenetre) { _ in fin(false) } }
+        }
+        if fichiers.count == 1 {
+            let p = NSSavePanel()
+            p.nameFieldStringValue = (fichiers[0].0 as NSString).lastPathComponent
+            p.beginSheetModal(for: fenetre) { r in
+                guard r == .OK, let u = p.url else { return fin(false) }
+                rapporter { try ecrire(fichiers[0].1, u) }
+            }
+            return
+        }
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
+        p.message = L("enregistrer.dossier", dossier); p.prompt = L("enregistrer.bouton")
+        p.beginSheetModal(for: fenetre) { r in
+            guard r == .OK, let u = p.url else { return fin(false) }
+            var cible = u.appendingPathComponent(dossier), n = 2
+            while FileManager.default.fileExists(atPath: cible.path) { cible = u.appendingPathComponent("\(dossier) \(n)"); n += 1 }
+            rapporter { for (nom, texte) in fichiers { try ecrire(texte, cible.appendingPathComponent(nom)) } }
+        }
     }
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler d: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -199,9 +239,14 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             + (code.contains("labo/boucle.js") ? ["labo/boucle.js"] : [])
             + (code.contains("labo/matiere.js") ? ["labo/matiere.js"] : [])
             + (code.contains("labo/nuage.js") ? ["labo/nuage.js"] : [])
-        return partages.reduce(code) { texte, chemin in
+        let complet = partages.reduce("// ===== effet \(id) (web) =====\n" + code) { texte, chemin in
             guard let module = try? String(contentsOf: web.appendingPathComponent(chemin), encoding: .utf8) else { return texte }
             return texte + "\n\n// ----- \(chemin) -----\n" + module
+        }
+        // version native, quand elle existe : les repères « // sx:cle » nomment le réglage, ils ne se recopient pas
+        return ["swift", "metal"].reduce(complet) { texte, sorte in
+            guard let natif = try? String(contentsOf: web.appendingPathComponent("effets/\(id)/swiftui.\(sorte)"), encoding: .utf8) else { return texte }
+            return texte + "\n\n// ----- effet \(id), version \(sorte == "swift" ? "SwiftUI (// sx:cle = réglage « cle », repère à retirer)" : "Metal") -----\n" + natif
         }
     }
 
@@ -231,6 +276,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         switch nom {
         case "shadex_list":
             fin(.success(catalogue.map { ["id": $0["id"] ?? "", "nom": $0["nom"] ?? "", "famille": $0["famille"] ?? "", "resume": $0["resume"] ?? ""] }))
+        case "shadex_find":
+            web.callAsyncJavaScript("return window.sx.trouver(besoin)", arguments: ["besoin": a["besoin"] as? String ?? ""], in: nil, in: .page) { fin($0) }
         case "shadex_apps": fin(.success(d.applis))
         case "shadex_get":
             guard var f = fiche else { return fin(.failure(Erreur("effet inconnu : \(id)"))) }

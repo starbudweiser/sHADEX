@@ -13,6 +13,7 @@ Download the zip from the latest release, unzip it and drag sHADEX into Applicat
 ![Main window](img/atelier-en.png)
 
 - On the left, the 102 effects in folding themes: Text, Data, Blur, Transition, Light, 3D relief, Particles, Material, Feedback, Photos, Lab.
+- Above the list, the search field (⌘F) takes an effect name or a need in plain words, such as "you can't tell the list continues". The star keeps an effect in your favorites, shown when you click the empty field.
 - In the middle, the stage where the effect runs live.
 - On the right, the settings (applied and saved at once), then the details: purpose, cost idle and running, graphics, reduced motion.
 - Below the stage, the "Ask the AI" field opens the "Use in…" sheet with your sentence.
@@ -31,12 +32,30 @@ Hover a thumbnail to play the effect, click it to open its panel.
 
 Drag the panel's top bar to change its height. You can pick how it enters (Depth, Simple slide, None), collapse it or close it.
 
+## The Checkup
+
+Drop a screenshot of your app, pick its project if you want the agent to read the code too, then click Analyze. It changes nothing. Allow one to two minutes.
+
+- On the left, a simplified copy of the screen where the suggested effects really run. "Before" and "After" switch between the two, and the numbers match the list.
+- On the right, each problem found, the effect that solves it, and the animations to remove if the code has any. Uncheck what you don't want.
+- Motion load estimates what moves without being asked.
+
+"Add the checked effects" prepares the request for the agent, with the usual approval. Some effects have no preview on the copy: "See in the Workshop" opens them. The last checkup is kept.
+
+Without an agent, copy the prompt, give it to another AI with the screenshot and paste its answer. "See an example" shows a ready-made checkup.
+
+## The Signature
+
+Four sliders (tempo, springiness, warmth, range) tune the effects of an app together. Six effects play in the middle so you can judge. Start from one of the four presets, adjust, then save under a name.
+
+"Take it with you" gives the signature as CSS, SwiftUI or a prompt for an AI. "Use in…" hands it to the agent. Your Workshop settings stay as they are.
+
 ## My photo
 
 ![My photo](img/photo-en.png)
 
 1. Pick a picture (scaled down to 1,600 px for the test).
-2. Click Analyse: Claude Code or Codex reads a copy of the picture and says which zones to animate. Allow one to two minutes.
+2. Click Analyze: Claude Code or Codex reads a copy of the picture and says which zones to animate. Allow one to two minutes.
 3. Without an agent, copy the prompt, give it to another AI with the picture, paste the answer and click Apply.
 
 If the picture does not suit the effect, the app says why. What the agent reads goes through its provider.
@@ -60,7 +79,14 @@ The agent (Claude Code, otherwise Codex) works on a temporary copy of the projec
 
 ![Export](img/exporter-en.png)
 
-Two formats: "For an AI" (instructions and code) or "For a code editor" (code only). You get the effect module, the shared modules and an example page. The demo pictures are not included. The SwiftUI / Metal line is a lead, written in French.
+Your settings are included in the code. Four formats:
+
+- SwiftUI: a component to paste, its demo and, for a few effects, a Metal file. macOS 15 and iOS 18 or later. The ten photo effects only exist in the web version; the app says so and gives a lead, in French.
+- React: a TypeScript component, an example and the effect module, with no library to add.
+- Web: the module, what it depends on and an example page.
+- For an AI: the instructions and all the code, in a single text.
+
+"Save…" writes one file, or a new folder when there are several. The demo pictures are not included. Code comments are in French.
 
 ## Command line and agents
 
@@ -69,6 +95,7 @@ In Settings, "Install" puts `shadex` in `~/.local/bin`, "Connect" wires up Claud
 | Command | MCP tool | What it does |
 |---|---|---|
 | `shadex list` | `shadex_list` | lists the effects |
+| `shadex find <need>` | `shadex_find` | finds the effects that answer a need |
 | `shadex show <id>` | `shadex_get` | details, settings, code |
 | `shadex set <id> key=value` | `shadex_set` | adjusts an effect |
 | `shadex preview <id> [image.png]` | `shadex_screenshot` | captures the window |

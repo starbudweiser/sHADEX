@@ -206,7 +206,7 @@ export const effet = {
         const oui = racine.dispatchEvent(new CustomEvent("fx-inserer", { detail, bubbles: true, cancelable: true }));
         if (!oui) return;
         neuve = detail.ligne ?? avantRang[j].cloneNode(true);
-        neuve.removeAttribute("style");
+        for (const k of ["transform", "clip-path", "--fx-fente-chaud"]) neuve.style.removeProperty(k);
         avantRang[j].after(neuve);
         neuves.push(neuve);
         if (part && part.a === avantRang[j]) part.a = neuve; // la ligne qui part était juste dessous

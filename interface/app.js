@@ -1,19 +1,19 @@
 /* sHADEX : vues Atelier et Catalogue. La coque Swift garde les données et pilote les agents. */
 import { chargerCatalogue } from "../effets/catalogue.js";
-import { creerMoteur, reglagesParDefaut } from "../labo/moteur.js";
+import { reglagesParDefaut } from "../labo/moteur.js";
 import { creerVignette } from "../labo/vignettes.js";
 import { icone } from "./icones.js";
 import { animerLesListes } from "./listes.js";
+import { $, el, esc, PT, confirmer, reduireImage, extraireJSON } from "./outils.js";
+import { creerRecherche, FREQUENTS } from "./recherche.js";
+import { ouvrirExport } from "./export.js";
+import { vueSignature } from "./signature.js";
+import { vueOrdonnance } from "./ordonnance.js";
 import { L, LANGUES, choisirLangue, famille } from "./i18n.js";
 
 // dans la maquette, la page parente joue le rôle de la coque
 const natif = window.webkit?.messageHandlers?.shadex ?? (window.parent !== window ? window.parent.sxMaquette : undefined);
 const appel = (cmd, args = {}) => (natif ? natif.postMessage({ cmd, args }) : Promise.resolve(null));
-const PT = { flou: "#8fb3e0", transition: "#a894f0", shader: "#8fd0b4", "lumière": "#e8c87a", "relief 3D": "#e2a0b8", particules: "#e8a57a", "matière": "#b7ad98", retour: "#9fcf9a", texte: "#d9c7a0", "données": "#c9a27e" };
-
-const $ = (s, r = document) => r.querySelector(s);
-const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fen = $(".fen"), dlg = $(".utiliser");
 const systemeClair = matchMedia("(prefers-color-scheme: light)");
 const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -28,7 +28,7 @@ const prefs = { theme: "auto", langue: navigator.language.slice(0, 2), police: f
 if (!LANGUES.includes(prefs.langue)) prefs.langue = "en";
 
 const reglages = Object.fromEntries(brut.map((f) => [f.id, { ...reglagesParDefaut(f), ...natifEtat.effets?.[f.id] }]));
-const etat = { fiche: false, reduite: false, defil: 0, jouer: false, cascade: false, feuille: false, agent: null };
+const etat = { fiche: false, reduite: false, defil: 0, jouer: false, cascade: false, feuille: false, agent: null, requete: "", ordonnance: {}, signature: {} };
 let vivants = [], cat = brut;
 
 /* fiche d'un effet dans la langue choisie (le français est la source) */
@@ -158,8 +158,11 @@ function dialogue() {
   n.onsubmit = (e) => {
     e.preventDefault();
     const texte = $("input", n).value.trim();
-    if (texte) utiliser(fx(), texte);
+    if (!texte) return;
+    if (e.target.dataset.besoin) demanderBesoin(texte);
+    else utiliser(fx(), texte);
   };
+  $("input", n).addEventListener("input", (e) => { if (!e.target.value) delete n.dataset.besoin; });
   return n;
 }
 const titre = (t, sous) => el(`<div class="titre"><h1>${esc(t)}</h1><small>${esc(sous)}</small><span class="sp"></span></div>`);
@@ -184,14 +187,68 @@ function cascader(grille) {
     }));
 }
 
+/* ---------- recherche par besoin et favoris ---------- */
+let trouver = { langue: "" };
+function chercher(besoin, max) {
+  if (trouver.langue !== prefs.langue) trouver = { langue: prefs.langue, pour: creerRecherche(cat, prefs.langue) };
+  return trouver.pour(besoin, max);
+}
+function recherche(liste) {
+  const champ = el(`<div class="cherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input placeholder="${esc(L("chercher"))}" aria-label="${esc(L("chercher"))}" value="${esc(etat.requete)}" spellcheck="false"><button title="${esc(L("effacer"))}" aria-label="${esc(L("effacer"))}" hidden>×</button></div>`);
+  const res = el(`<div class="trouves" hidden></div>`);
+  const i = $("input", champ), x = $("button", champ);
+  let actif = false;
+  const favoris = () => (prefs.favoris ?? []).filter((id) => brut.some((f) => f.id === id));
+  const ligne = (f) => {
+    const oui = favoris().includes(f.id);
+    const b = el(`<div role="button" tabindex="0" style="--pt:${PT[f.famille]}" class="trouve ${f.id === prefs.sel ? "on" : ""}">${icone(f.id, f.icone)}<b>${esc(f.nom)}</b><button class="etoile ${oui ? "oui" : ""}" title="${esc(L(oui ? "retirerFavori" : "ajouterFavori"))}" aria-pressed="${oui}">${oui ? "★" : "☆"}</button><small>${esc(f.resume)}</small></div>`);
+    $(".etoile", b).onclick = (e) => { e.stopPropagation(); garder("favoris", oui ? favoris().filter((y) => y !== f.id) : [...favoris(), f.id]); montrer(); };
+    b.onclick = () => { etat.defilTrouves = res.scrollTop; garder("sel", f.id); rendre(); };
+    b.onkeydown = (e) => { if (e.target === b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); b.onclick(); } };
+    return b;
+  };
+  const montrer = () => {
+    const besoin = etat.requete.trim(), cherche = besoin.length > 2;
+    x.hidden = !etat.requete;
+    liste.hidden = cherche || actif;
+    res.hidden = !liste.hidden;
+    if (cherche) {
+      const r = chercher(besoin);
+      const autre = el(`<div class="rien-convient">${L("rienConvient")}<button class="b">${L("demanderIA")}</button></div>`);
+      $("button", autre).onclick = () => { const c = $(".ia input", fen); c.value = L("demandeBesoin", besoin); c.form.dataset.besoin = "1"; c.focus(); };
+      res.replaceChildren(el(`<p class="h">${L(r.length ? "trouves" : "aucunEffet")}</p>`), ...r.map(ligne), autre);
+    } else if (actif) {
+      const f = favoris();
+      res.replaceChildren(...(f.length ? [el(`<p class="h">${L("favoris")}</p>`), ...f.map((id) => ligne(fx(id)))] : []), el(`<p class="h">${L("frequents")}</p>`),
+        ...FREQUENTS[prefs.langue].map((t) => { const b = el(`<button class="besoin">${{ fr: `«\u00a0${esc(t)}\u00a0»`, en: `“${esc(t)}”` }[prefs.langue] ?? `«${esc(t)}»`}</button>`); b.onclick = () => { etat.requete = i.value = t; montrer(); }; return b; }));
+    } else liste.dispatchEvent(new Event("scroll")); // le fondu du bas se recalcule quand la liste revient
+    grossirTexte();
+  };
+  i.oninput = () => { etat.requete = i.value; etat.defilTrouves = 0; montrer(); };
+  i.onfocus = () => { actif = true; montrer(); };
+  i.onblur = () => { actif = false; montrer(); };
+  i.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); etat.requete = i.value = ""; i.blur(); } };
+  res.onpointerdown = (e) => e.preventDefault(); // le champ garde le curseur : les propositions restent affichées
+  x.onclick = () => { etat.requete = i.value = ""; montrer(); i.focus(); };
+  queueMicrotask(() => { montrer(); res.scrollTop = etat.defilTrouves ?? 0; });
+  return [champ, res];
+}
+
 const VUES = {
+  O() {
+    vueOrdonnance({ fen, titre, cat, fx, prefs, garder, vivants, appel, demander, reglages, ajouterAppli, memo: etat.ordonnance,
+      agent: !!natif && (natifEtat.agents ?? []).some((a) => a.trouve), applis: natifEtat.applis ?? [],
+      voir: (id) => { garder("sel", id); garder("vue", "A"); rendre(); },
+      rendre: (fini) => { if (prefs.vue === "O") rendre(); else if (fini) signaler("O"); } });
+  },
+  S() { vueSignature({ fen, titre, fx, mots, prefs, garder, vivants, appel, demander, grossir: grossirTexte, memo: etat.signature }); },
   A() {
     const t = titre(fx().nom, fx().resume);
     const corps = el(`<div class="atelier"><div class="pan gauche"><p class="h">${L("effets")} · ${cat.length}</p></div><div class="scene"><div class="hote"></div></div><div class="pan droite"></div></div>`);
     fen.append(t, corps);
     const s = scene($(".hote", corps), prefs.sel);
     const l = liste((id) => { garder("sel", id); rendre(); });
-    $(".gauche", corps).append(l);
+    $(".gauche", corps).append(...recherche(l), l);
     /* fondu tant qu'il reste des effets sous le bord ; la position est gardée d'un rendu à l'autre */
     const suite = () => l.classList.toggle("suite", l.scrollTop + l.clientHeight < l.scrollHeight - 2);
     l.onscroll = () => { etat.defilListe = l.scrollTop; suite(); };
@@ -310,120 +367,68 @@ function echangeVue() {
 }
 
 /* ---------- feuille « Utiliser dans… » ---------- */
-function utiliser(f, libre) {
+async function ajouterAppli() {
+  const r = await appel("ajouterAppli");
+  if (r?.applis) natifEtat.applis = r.applis;
+  if (r?.choisie) prefs.appli = r.choisie;
+  return r?.choisie ?? "";
+}
+/** texte(appli, but) compose la demande ; effets et source sont le code joint pour l'agent */
+function demander({ texte, effets = [], source = "", but, dossier }) {
   const applis = natifEtat.applis ?? [];
   dlg.innerHTML = `<h3>${L("utiliser")}</h3>
 <label>${L("application")}<select data-u="appli">${applis.map((a) => `<option value="${esc(a.dossier)}">${esc(a.nom)}</option>`).join("")}<option value="+">${L("ajouterAppli")}</option></select></label>
-<label>${L("pourQuoi")}<input data-u="but" placeholder="${esc(L("exBut"))}" value="${esc(libre)}"></label>
+${but === undefined ? "" : `<label>${L("pourQuoi")}<input data-u="but" placeholder="${esc(L("exBut"))}" value="${esc(but)}"></label>`}
 <textarea data-u="texte" readonly rows="8"></textarea>
 <div class="acts"><button class="b" data-u="fermer">${L("fermer")}</button><button class="b" data-u="copier">${L("copier")}</button><button class="b pri" data-u="confier">${L("confier")}</button></div>`;
   const u = (k) => $(`[data-u="${k}"]`, dlg);
   const sel = u("appli");
-  if (prefs.appli && applis.some((a) => a.dossier === prefs.appli)) sel.value = prefs.appli;
+  const voulue = [dossier, prefs.appli].find((x) => x && applis.some((a) => a.dossier === x));
+  if (voulue) sel.value = voulue;
   const appli = () => applis.find((a) => a.dossier === sel.value);
   const composer = () => {
-    u("texte").value = L("demandeTexte", f.nom, f.id, f.version, appli()?.nom ?? "…", u("but").value ? L("pour") + u("but").value : "", JSON.stringify(reglages[f.id]));
+    u("texte").value = texte(appli()?.nom ?? "…", u("but")?.value.trim() ?? "");
     u("confier").disabled = !appli();
     u("confier").title = appli() ? "" : L("choisirAppli");
   };
   sel.onchange = async () => {
     if (sel.value === "+") {
-      const r = await appel("ajouterAppli");
-      if (r?.applis) natifEtat.applis = r.applis;
-      if (r?.choisie) prefs.appli = r.choisie;
+      const choisie = await ajouterAppli(), suite = u("but")?.value;
       dlg.close();
-      utiliser(f, u("but").value);
-      return;
+      return demander({ texte, effets, source, but: suite, dossier: choisie });
     }
     garder("appli", sel.value);
     composer();
   };
-  u("but").oninput = composer;
+  if (u("but")) u("but").oninput = composer;
   composer();
   u("fermer").onclick = () => dlg.close();
-  u("copier").onclick = () => { appel("copier", { texte: u("texte").value }); u("copier").textContent = L("copiee"); };
+  u("copier").onclick = () => { appel("copier", { texte: u("texte").value + (source ? `\n\n${source}` : "") }); confirmer(u("copier"), L("copiee")); };
   u("confier").onclick = () => {
     const a = appli();
     if (!a) return;
     dlg.close();
     const demande = u("texte").value;
     etat.agent = { phase: "attente", demande, appli: a.nom };
-    appel("agent.lancer", { demande, dossier: a.dossier, effet: f.id });
+    appel("agent.lancer", { demande, dossier: a.dossier, effets, source });
     rendre();
   };
   if (!dlg.open) dlg.showModal();
   if (sel.value === "+") sel.selectedIndex = -1;
 }
-
-/* ---------- export du code : pour une IA externe ou n'importe quel éditeur ---------- */
-const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((r) => r.text());
-async function codeExport(f, format) {
-  const module = (await lire(`../effets/${f.id}/effet.js`)).replace(/^\/\*\*[\s\S]*?\*\/\n/, "").replace(/^  textes: \{[\s\S]*?^  \},?\n/m, "");
-  const photo = module.includes("labo/photo.js") ? await lire("../labo/photo.js") : "";
-  const matiere = module.includes("labo/matiere.js") ? await lire("../labo/matiere.js") : "";
-  const video = module.includes("labo/boucle.js") ? await lire("../labo/boucle.js") : "";
-  const nuage = module.includes("labo/nuage.js") ? await lire("../labo/nuage.js") : "";
-  const gl = photo || module.includes("labo/gl.js") ? await lire("../labo/gl.js") : "";
-  const valeurs = JSON.stringify(reglages[f.id], null, 2);
-  const source = brut.find((x) => x.id === f.id);
-  const modele = document.createElement("template");
-  modele.innerHTML = source.vue?.html ?? "";
-  modele.content.querySelectorAll("[data-mot]").forEach((e) => { e.textContent = source.vue.mots?.[prefs.langue]?.[e.dataset.mot] ?? mots()[e.dataset.mot] ?? ""; });
-  const fichiers = `// ===== effets/${f.id}/effet.js =====\n${module}${gl ? `\n// ===== labo/gl.js (moteur de shader, à placer dans labo/) =====\n${gl}` : ""}${photo ? `\n// ===== labo/photo.js (socle des effets photo, à placer dans labo/) =====\n${photo}` : ""}${video ? `\n// ===== labo/boucle.js (boucle vidéo de l'exemple, à placer dans labo/) =====\n${video}` : ""}${matiere ? `\n// ===== labo/matiere.js (détourage de la matière, à placer dans labo/) =====\n${matiere}` : ""}${nuage ? `\n// ===== labo/nuage.js (moteur des nuages de pixels, à placer dans labo/) =====\n${nuage}` : ""}`;
-  const usage = `<!-- ===== exemple.html (à servir en local, les modules ne se chargent pas en file://) ===== -->
-<!doctype html>
-<meta charset="utf-8">
-<style>
-:root{--bg:#131316;--surface:#1c1c1f;--surface-raised:#232327;--control:#2c2c31;--control-strong:#404046;--border:#303035;--border-strong:#404046;--text:#e4dccb;--text-strong:#f3ead8;--text-muted:#a29c90;--accent-fill:#0369a1;--action:#fbbf24;--success:#30d158}
-body{margin:0;height:100vh;background:var(--bg);color:var(--text);font:14px system-ui}
-.vg{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.vg img{display:block;width:100%;height:100%;object-fit:cover}
-${source.vue?.css ?? ""}
-</style>
-<div class="vg vg-${f.id} grande" id="scene">${modele.innerHTML || "<!-- vos éléments, avec les attributs data-fx-* visés par l'effet -->"}</div>
-<script type="module">
-import { effet } from "./effets/${f.id}/effet.js";
-const reglages = ${valeurs};
-effet.monter(document.getElementById("scene"), reglages, {
-  mouvementReduit: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
-  theme: () => "sombre",
-  compter: () => {},
+const utiliser = (f, libre = "") => demander({
+  effets: [f.id], but: libre,
+  texte: (appli, but) => L("demandeTexte", f.nom, f.id, f.version, appli, but ? L("pour") + but : "", JSON.stringify(reglages[f.id])),
 });
-</${"script"}>`;
-  // les illustrations de sHADEX ne suivent pas le code : à remplacer par vos images
-  const page = usage.replace(/\.\.\/labo\/illustrations\/\w+\.jpg/g, "votre-image.jpg");
-  if (format === "code") return `${fichiers}\n${page}\n`;
-  return `${L("consigne", f.nom)}
-${f.role}
-${L("reglagesDe")} : ${JSON.stringify(reglages[f.id])}
-${L("mouvement")} : ${f.mouvementReduit}
-SwiftUI / Metal : ${f.swift?.piste ?? ""}
+/* un besoin sans effet choisi : l'agent reçoit toutes les fiches et choisit, ou écrit le sien */
+const demanderBesoin = (besoin) => demander({
+  texte: (appli) => `${besoin}\n→ ${appli}`,
+  source: cat.filter((f) => !f.photo).map((f) => `${f.id} (${f.nom}) : ${f.role}`).join("\n"),
+});
 
-${fichiers}
-${page}
-`;
-}
-
+/* ---------- export du code : SwiftUI, React, Web, ou demande pour une IA ---------- */
 function exporter(f) {
-  dlg.innerHTML = `<h3>${L("exporter")} · ${esc(f.nom)}</h3>
-<label>${L("format")}<select data-u="format"><option value="ia">${L("pourIA")}</option><option value="code">${L("pourEditeur")}</option></select></label>
-<textarea data-u="texte" readonly rows="14" spellcheck="false" style="font:11px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere"></textarea>
-<div class="acts"><button class="b" data-u="fermer">${L("fermer")}</button><button class="b pri" data-u="copier">${L("copierTout")}</button></div>`;
-  const u = (k) => $(`[data-u="${k}"]`, dlg);
-  const composer = async () => {
-    u("texte").value = await codeExport(f, u("format").value);
-    u("copier").textContent = L("copierTout");
-  };
-  u("format").onchange = composer;
-  u("fermer").onclick = () => dlg.close();
-  u("copier").onclick = async () => {
-    const texte = u("texte").value;
-    if (natif) await appel("copier", { texte });
-    else await navigator.clipboard.writeText(texte).catch(() => u("texte").select());
-    u("copier").textContent = L("copiee");
-  };
-  composer();
-  if (!dlg.open) dlg.showModal();
+  ouvrirExport(dlg, { f, reglages: reglages[f.id], source: brut.find((x) => x.id === f.id), mots: mots(), appel, natif: !!natif, format: prefs.format, garderFormat: (k) => garder("format", k) });
 }
 
 /* ---------- appliquer un effet photo à sa propre image ---------- */
@@ -432,7 +437,6 @@ const consignePhoto = (l, h, id) => `Tu regardes une photo de ${l} × ${h} px. D
 {"version":1,"refus":[{"id":"${id}","raison":"…"}],"zones":[{"type":"eau","points":[[x,y],…],"horizon":0.62}]}
 Coordonnées de 0 à 1, origine en haut à gauche, 4 décimales. Types permis : eau (plan d'eau en perspective, donne "horizon"), liquide (contenu vu à travers un récipient, rentré de 10 px), surface (dessus du liquide), filet (jet qui tombe, donne "axe" : ligne centrale de la source à l'impact), caustique, reflet (bord fixe devant un filet), fenetre, lumiere (où tombe le jour), feuillage, flamme (la source seule, donne "axe" : [mèche, pointe]), herbe (tiges souples : hautes herbes, blé, roseaux), ciel (tout le ciel visible, donne "horizon" : hauteur y de l'horizon), plan (un relief et tout ce qui est dessous jusqu'au bas de l'image, donne "distance" de 0 = tout près à 1 = le plus loin), chaud (surface d'où sort la vapeur, "hauteur" facultative = hauteur du panache de 0 à 1), sol (sol mouillé ou flaque, donne "horizon"), pluie (là où l'on voit tomber la pluie, l'image entière en extérieur), cache (objet solide devant une zone).
 Suis le bord réel à 2 px près, en restant à l'intérieur de la matière : tout ce qui est solide reste dehors. eau-lac exige "eau" ; eau-verre "liquide" ou "caustique" ; vin-verse "filet" ; lumiere-ambiante "fenetre", "lumiere" ou "flamme" ; ciel-nuages "ciel" (ajoute un "plan" pour le sol) ; vent-feuillage "feuillage" ou "herbe" (contour large, "cache" précis sur le tronc, "pied" = hauteur y du sol pour une plante isolée) ; vapeur "chaud" ; flamme-bougie "flamme" (ajoute "lumiere" sur les surfaces éclairées) ; pluie "sol" ou "pluie" ; brume au moins deux "plan" (4 à 8, distances espacées d'au moins 0.08, crêtes suivies à 3 px). Si la photo ne montre pas vraiment ce qu'il faut, laisse "zones" vide et explique dans "refus", avec "raison" rédigée en ${EN_LANGUE[prefs.langue]}.`;
-const extraireJSON = (t) => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
 
 function maPhoto(f) {
   dlg.innerHTML = `<h3>${L("maPhoto")} · ${esc(f.nom)}</h3>
@@ -449,14 +453,10 @@ function maPhoto(f) {
   u("fichier").onchange = async () => {
     const fichier = u("fichier").files[0];
     if (!fichier) return;
-    const source = await createImageBitmap(fichier).catch(() => null);
-    if (!source) return dire(L("imageIllisible"));
+    const lue = await reduireImage(fichier);
+    if (!lue) return dire(L("imageIllisible"));
     defaire();
-    const k = Math.min(1, 1600 / Math.max(source.width, source.height));
-    const c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(source.width * k)), height: Math.max(1, Math.round(source.height * k)) });
-    c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
-    source.close(); // l'image décodée peut peser des centaines de Mo
-    donnees = { image: c.toDataURL("image/jpeg", 0.9), l: c.width, h: c.height };
+    donnees = lue;
     img.src = donnees.image;
     hote.style.display = "";
     u("json").value = "";
@@ -574,12 +574,17 @@ new MutationObserver(voiler).observe(dlg, { attributes: true, attributeFilter: [
 
 /* ---------- rendu ---------- */
 /* le texte grandit seul (mise à jour des tailles calculées), l'interface entière passe par pageZoom */
+let grossis = [];
 function grossirTexte() {
+  grossis.forEach((e) => e.style.removeProperty("font-size"));
+  grossis = [];
   const k = prefs.texte / 100;
   if (k === 1) return;
-  const tailles = [...fen.querySelectorAll("*")].filter((e) => !e.closest(".scene")).map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]);
-  tailles.forEach(([e, t]) => (e.style.fontSize = `${t * k}px`));
+  const tailles = [...fen.querySelectorAll("*")].filter((e) => !e.closest(".scene,.hote,.ecran")).map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]);
+  tailles.forEach(([e, t]) => { e.style.fontSize = `${t * k}px`; grossis.push(e); });
 }
+/* une analyse finie pendant qu'on est ailleurs : le bouton de la vue le dit */
+const signaler = (v) => $(`.bascule [data-v="${v}"]`, fen)?.classList.add("pret");
 function rendre() {
   etat.defil = $(".grille")?.scrollTop ?? etat.defil;
   traduire();
@@ -588,17 +593,18 @@ function rendre() {
   document.documentElement.dataset.theme = theme;
   document.documentElement.lang = prefs.langue;
   fen.classList.toggle("lisible", !!prefs.police);
-  fen.classList.toggle("cat", prefs.vue === "B");
-  fen.innerHTML = `<div class="bandeau"><span class="nom" aria-label="sHADEX">${[..."sHADEX"].map((c, i) => (i ? `<i aria-hidden="true">${c}</i>` : `<em aria-hidden="true">${c}</em>`)).join("")}</span>${natifEtat.version ? `<span class="version">${esc(natifEtat.version)}</span>` : ""}<span class="sp"></span><span class="bascule"><button data-v="A">${L("atelier")}</button><button data-v="B">${L("catalogue")}</button></span><span class="sp"></span><button class="b theme">${theme === "dark" ? `☀︎ ${L("sable")}` : `☾ ${L("sombre")}`}</button><button class="b" data-reglages>${L("reglages")}</button></div>`;
+  const vue = VUES[prefs.vue] ? prefs.vue : "A";
+  fen.classList.toggle("cat", vue !== "A");
+  fen.innerHTML = `<div class="bandeau"><span class="nom" aria-label="sHADEX">${[..."sHADEX"].map((c, i) => (i ? `<i aria-hidden="true">${c}</i>` : `<em aria-hidden="true">${c}</em>`)).join("")}</span>${natifEtat.version ? `<span class="version">${esc(natifEtat.version)}</span>` : ""}<span class="sp"></span><span class="bascule"><button data-v="A">${L("atelier")}</button><button data-v="B">${L("catalogue")}</button><button data-v="O">${L("ordonnance")}</button><button data-v="S">${L("signature")}</button></span><span class="sp"></span><button class="b theme">${theme === "dark" ? `☀︎ ${L("sable")}` : `☾ ${L("sombre")}`}</button><button class="b" data-reglages>${L("reglages")}</button></div>`;
   fen.querySelectorAll(".bascule button").forEach((b) => {
-    b.classList.toggle("on", b.dataset.v === prefs.vue);
+    b.classList.toggle("on", b.dataset.v === vue);
     b.onclick = () => { etat.cascade = b.dataset.v === "B" && prefs.vue !== "B"; etat.fiche = false; garder("vue", b.dataset.v); rendre(); };
   });
   $(".theme", fen).onclick = () => { garder("theme", theme === "dark" ? "light" : "dark"); rendre(); };
   $("[data-reglages]", fen).onclick = () => { etat.feuille = true; rafraichir("etat"); };
   const bandeau = $(".bandeau", fen);
   bandeau.onmousedown = (e) => { if (e.button === 0 && !e.target.closest("button")) appel(e.detail === 2 ? "zoomFenetre" : "glisser"); };
-  VUES[prefs.vue === "B" ? "B" : "A"]();
+  VUES[vue]();
   const e = echangeVue();
   if (e) fen.append(e);
   if (etat.feuille) fen.append(feuilleReglages());
@@ -618,8 +624,16 @@ window.sx = {
   ouvrirReglages() { etat.feuille = true; rafraichir("etat"); } /* agents déjà branchés : vérifiés après le démarrage */,
   zoom(z) { prefs.zoom = z; rendre(); },
   reglages: () => reglages,
+  trouver: (besoin) => chercher(String(besoin), 8).map((f) => ({ id: f.id, nom: f.nom, resume: f.resume })),
 };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && etat.feuille) { etat.feuille = false; rendre(); } });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && etat.feuille) { etat.feuille = false; rendre(); }
+  if (e.key === "f" && (e.metaKey || e.ctrlKey) && !e.altKey && !dlg.open && !etat.feuille) {
+    e.preventDefault();
+    if (prefs.vue !== "A") { garder("vue", "A"); rendre(); }
+    $(".cherche input", fen).select();
+  }
+});
 systemeClair.addEventListener("change", () => prefs.theme === "auto" && rendre());
 rendre();
 setTimeout(jouerLogo, 700);

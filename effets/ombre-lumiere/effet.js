@@ -69,8 +69,8 @@ export const effet = {
     const eclairer = (carte, lx, ly) => {
       carte.style.setProperty("--fx-ombre-x", `${(-lx * r.portee).toFixed(1)}px`);
       carte.style.setProperty("--fx-ombre-y", `${(-ly * r.portee).toFixed(1)}px`);
-      carte.style.setProperty("--fx-ombre-ix", `${(lx * 1.5).toFixed(2)}px`);
-      carte.style.setProperty("--fx-ombre-iy", `${(ly * 1.5).toFixed(2)}px`);
+      carte.style.setProperty("--fx-ombre-ix", `${(-lx * 1.5).toFixed(2)}px`);
+      carte.style.setProperty("--fx-ombre-iy", `${(-ly * 1.5).toFixed(2)}px`);
     };
     const reposer = () => cartes().forEach((c) => {
       for (const k of ["x", "y", "ix", "iy"]) c.style.removeProperty(`--fx-ombre-${k}`);

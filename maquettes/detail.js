@@ -13,16 +13,12 @@ const cadre = document.querySelector(".cadre"), iframe = cadre.querySelector("if
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const demande = "Ajoute « Flou derrière les panneaux » à Appli A, sur la fenêtre de confirmation.";
 const agent = (s, a) => s.w.sx.agent({ demande, appli: "Appli A", ...a });
-/* fonctions proposées, pas encore dans l'appli : maquettes/fonctions.js les joue dans l'interface */
-const proposee = async (s, nom) => {
-  s.d.head.append(Object.assign(s.d.createElement("link"), { rel: "stylesheet", href: "../maquettes/fonctions.css" }));
-  s.d.body.append(Object.assign(s.d.createElement("script"), { type: "module", src: `../maquettes/fonctions.js?nom=${nom}&${Date.now()}` }));
-};
 const ECRANS = {
-  "✦ Code natif": { faire: (s) => proposee(s, "code") },
-  "✦ Besoin": { faire: (s) => proposee(s, "besoin") },
-  "✦ Ordonnance": { faire: (s) => proposee(s, "ordonnance") },
-  "✦ Signature": { faire: (s) => proposee(s, "signature") },
+  "Besoin": { faire: (s) => { const i = s.d.querySelector(".cherche input"); i.value = "on ne voit pas que la liste continue"; i.dispatchEvent(new Event("input")); } },
+  "Code": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Exporter le code").click() },
+  "Ordonnance": { vue: "O" },
+  "Ordonnance, exemple": { vue: "O", faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Voir un exemple").click() },
+  "Signature": { vue: "S" },
   "Atelier": {},
   "Catalogue": { vue: "B" },
   "Fiche": { vue: "B", faire: (s) => s.d.querySelectorAll(".vig")[3].click() },
@@ -30,7 +26,6 @@ const ECRANS = {
   "Utiliser dans…": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Utiliser dans…").click() },
   "Photos": { faire: (s) => [...s.d.querySelectorAll(".liste button")].find((b) => b.textContent.includes("Lac")).click() },
   "Ma photo…": { faire: async (s) => { [...s.d.querySelectorAll(".liste button")].find((b) => b.textContent.includes("Lac")).click(); await new Promise((r) => setTimeout(r, 300)); [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Ma photo…").click(); } },
-  "Exporter le code": { faire: (s) => [...s.d.querySelectorAll("button")].find((b) => b.textContent === "Exporter le code").click() },
   "Agent au travail": { faire: (s) => agent(s, { phase: "attente", etape: "Read Confirmation.tsx" }) },
   "Accord": { faire: (s) => agent(s, { phase: "accord", fichiers: [{ chemin: "src/fx/flou.css", nouveau: true }, { chemin: "src/Confirmation.tsx", plus: 6, moins: 0 }] }) },
   "Erreur": { faire: (s) => agent(s, { phase: "sansAgent" }) },

@@ -140,7 +140,7 @@ export const effet = {
         for (const v of [v1, v2, v3]) {
           v.style.removeProperty("transform");
           v.style.removeProperty("visibility");
-          recto(v).removeAttribute("style");
+          for (const k of ["--fx-or-a", "--fx-or-b"]) recto(v).style.removeProperty(k);
         }
         racine.classList.remove("fx-origami");
         liberer();

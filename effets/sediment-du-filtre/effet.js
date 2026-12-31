@@ -89,6 +89,7 @@ export const effet = {
     fond.setAttribute("class", "fx-sed-fond");
     fond.setAttribute("viewBox", `0 0 ${L} ${H}`);
     fond.setAttribute("aria-hidden", "true");
+    const origine = Array.from(racine.querySelectorAll("[data-fx-element]"), (e) => e.getAttribute("style") ?? "");
     const elements = Array.from(racine.querySelectorAll("[data-fx-element]"), (e, i) => {
       const trace = document.createElementNS(NS, "path");
       trace.setAttribute("class", e.className);
@@ -347,8 +348,8 @@ export const effet = {
         taille.disconnect();
         cancelAnimationFrame(image);
         fond.remove();
-        for (const q of elements) {
-          q.e.removeAttribute("style");
+        for (const [i, q] of elements.entries()) {
+          q.e.setAttribute("style", origine[i]); // le style du projet revient
           q.e.classList.remove("fx-sed-strate");
           q.e.tabIndex = -1;
         }

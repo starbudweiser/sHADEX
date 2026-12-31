@@ -9,8 +9,8 @@
 const CSS = `
 .fx-nouveaute [data-fx-element]{position:relative}
 .fx-nouveaute [data-fx-element]::before,.fx-nouveaute [data-fx-element]::after{content:"";position:absolute;pointer-events:none;opacity:0;transition:opacity var(--fx-nouveaute-fondu,600ms) ease}
-.fx-nouveaute [data-fx-element]::before{inset:0;border-radius:inherit;background:color-mix(in srgb,var(--fx-nouveaute-couleur,#4c8dff) var(--fx-nouveaute-teinte,14%),transparent);box-shadow:inset 0 0 0 1px var(--fx-nouveaute-couleur,#4c8dff)}
-.fx-nouveaute [data-fx-element]::after{top:50%;right:12px;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--fx-nouveaute-couleur,#4c8dff)}
+.fx-nouveaute [data-fx-element]::before{inset:0;border-radius:inherit;background:color-mix(in srgb,var(--fx-nouveaute-couleur,#fbbf24) var(--fx-nouveaute-teinte,14%),transparent);box-shadow:inset 0 0 0 1px var(--fx-nouveaute-couleur,#fbbf24)}
+.fx-nouveaute [data-fx-element]::after{top:50%;right:12px;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--fx-nouveaute-couleur,#fbbf24)}
 .fx-nouveaute [data-fx-element].fx-nouveaute-signale::before,.fx-nouveaute [data-fx-element].fx-nouveaute-signale::after{opacity:1;transition-duration:.2s}
 .fx-nouveaute [data-fx-element].fx-nouveaute-arrive{animation:fx-nouveaute-arrive .42s cubic-bezier(.2,.9,.25,1) backwards}
 @keyframes fx-nouveaute-arrive{from{opacity:0;transform:translateY(-10px)}}
@@ -37,7 +37,7 @@ export const effet = {
     { cle: "tenue", nom: "Temps de signalement", type: "plage", min: 1, max: 10, pas: 0.5, defaut: 3, unite: "s" },
     { cle: "teinte", nom: "Intensité de la teinte", type: "plage", min: 4, max: 30, pas: 1, defaut: 14, unite: "%" },
     { cle: "fondu", nom: "Retour au calme", type: "plage", min: 150, max: 700, pas: 10, defaut: 600, unite: "ms" },
-    { cle: "couleur", nom: "Couleur", type: "couleur", defaut: "#4c8dff" },
+    { cle: "couleur", nom: "Couleur", type: "couleur", defaut: "#fbbf24" },
   ],
   cout: {
     repos: "Aucun calcul.",

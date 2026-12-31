@@ -13,6 +13,7 @@ Téléchargez le zip de la dernière version, décompressez-le et glissez sHADEX
 ![La fenêtre principale](img/atelier-fr.png)
 
 - À gauche, les 102 effets rangés par thèmes repliables : Texte, Données, Flou, Transition, Lumière, Relief 3D, Particules, Matière, Retour visuel, Photos, Laboratoire.
+- Au-dessus de la liste, le champ de recherche (⌘F) accepte un nom d'effet ou un besoin écrit en toutes lettres, par exemple « on ne voit pas que la liste continue ». L'étoile garde un effet dans vos favoris, affichés dès que vous cliquez dans le champ vide.
 - Au centre, la scène où l'effet tourne en direct.
 - À droite, les réglages (appliqués et enregistrés aussitôt), puis la fiche : rôle, coût au repos et en action, carte graphique, mouvement réduit.
 - Sous la scène, le champ « Demander à l'IA » ouvre la feuille « Utiliser dans… » avec votre phrase.
@@ -30,6 +31,24 @@ Survolez une vignette pour voir jouer l'effet, cliquez pour ouvrir sa fiche.
 ![La fiche](img/fiche-fr.png)
 
 La barre du haut de la fiche se glisse pour changer sa hauteur. Vous pouvez choisir son arrivée (Profondeur, Glissement simple, Sans), la réduire ou la fermer.
+
+## L'Ordonnance
+
+Déposez une capture de votre appli, choisissez son projet si vous voulez que l'agent lise aussi le code, puis cliquez sur Analyser. Il ne modifie rien. Comptez une à deux minutes.
+
+- À gauche, une reproduction simplifiée de l'écran, où les effets proposés tournent pour de vrai. « Avant » et « Après » basculent de l'un à l'autre, les numéros renvoient à la liste.
+- À droite, chaque problème repéré, l'effet qui le règle, et les animations à retirer si le code en contient. Décochez ce que vous ne voulez pas.
+- La charge de mouvement estime ce qui bouge sans qu'on l'ait demandé.
+
+« Poser les effets cochés » prépare la demande pour l'agent, avec le même accord que d'habitude. Certains effets n'ont pas d'aperçu sur la reproduction : « Voir dans l'Atelier » les ouvre. La dernière ordonnance est conservée.
+
+Sans agent, copiez la consigne, donnez-la à une autre IA avec la capture et collez sa réponse. « Voir un exemple » montre une ordonnance toute faite.
+
+## La Signature
+
+Quatre curseurs (tempo, souplesse, chaleur, ampleur) accordent les effets d'une appli entre eux. Six effets jouent au centre pour en juger. Partez d'un des quatre modèles, réglez, puis enregistrez sous un nom.
+
+« Emporter » donne la signature en CSS, en SwiftUI ou en consigne pour une IA. « Utiliser dans… » la confie à l'agent. Vos réglages de l'Atelier ne changent pas.
 
 ## Ma photo
 
@@ -60,7 +79,14 @@ L'agent (Claude Code, sinon Codex) travaille sur une copie temporaire du projet,
 
 ![Exporter](img/exporter-fr.png)
 
-Deux formats : « Pour une IA » (consignes et code) ou « Pour un éditeur » (code seul). Vous obtenez le module de l'effet, les modules partagés et une page d'exemple. Les images de démonstration ne sont pas incluses. La ligne SwiftUI / Metal est une piste, écrite en français.
+Vos réglages sont repris dans le code. Quatre formats :
+
+- SwiftUI : un composant à coller, son essai et, pour quelques effets, un fichier Metal. macOS 15 et iOS 18 ou plus. Les dix effets photo n'existent qu'en version web ; l'appli l'indique et donne une piste.
+- React : un composant TypeScript, un exemple et le module de l'effet, sans bibliothèque à ajouter.
+- Web : le module, ses dépendances et une page d'exemple.
+- Pour une IA : les consignes et tout le code, en un seul texte.
+
+« Enregistrer… » écrit un fichier, ou un dossier neuf quand il y en a plusieurs. Les images de démonstration ne sont pas incluses. Les commentaires du code sont en français.
 
 ## Ligne de commande et agents
 
@@ -69,6 +95,7 @@ Dans Réglages : « Installer » place `shadex` dans `~/.local/bin`, « Connecte
 | Commande | Outil MCP | Effet |
 |---|---|---|
 | `shadex list` | `shadex_list` | liste les effets |
+| `shadex find <besoin>` | `shadex_find` | trouve les effets qui répondent à un besoin |
 | `shadex show <id>` | `shadex_get` | fiche, réglages, code |
 | `shadex set <id> cle=valeur` | `shadex_set` | règle un effet |
 | `shadex preview <id> [image.png]` | `shadex_screenshot` | capture de la fenêtre |

@@ -125,7 +125,7 @@ export const effet = {
         racine.removeEventListener("click", suivante);
         cadre.style.removeProperty("perspective");
         cube.style.removeProperty("transform");
-        pages.forEach((p) => p.removeAttribute("style"));
+        pages.forEach((p) => { for (const k of ["visibility", "transform", "--fx-cube-o"]) p.style.removeProperty(k); });
         racine.classList.remove("fx-cube");
         liberer();
       },

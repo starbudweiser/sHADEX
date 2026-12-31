@@ -91,7 +91,7 @@ export const effet = {
       return 0.06 + 1.15 * bordHaut + 1.05 * coin + 0.24 * cote + 0.26 * tache;
     };
     const semer = (k) => {
-      const b = k.boite, u = b.l / 66; // taille de référence d'une carte
+      const b = k.boite, u = Math.min(b.l / 66, b.h / 60); // taille de référence d'une carte ; une ligne longue et basse garde des grains fins
       k.grains = [];
       const n = Math.round(1700 * r.poussiere * k.age ** 1.3 * Math.min(1.5, u ** 0.7));
       for (let i = 0, garde = 0; i < n && garde < n * 12; garde++) {
@@ -144,7 +144,7 @@ export const effet = {
         if (k.depot < 1) { k.depot = Math.min(1, k.depot + dt / 0.35); bouge = true; }
         if (!k.souffle) continue;
         bouge = true;
-        const s = k.souffle, b = k.boite, u = b.l / 66;
+        const s = k.souffle, b = k.boite, u = Math.min(b.l / 66, b.h / 60);
         s.t += dt;
         const f = s.t / r.souffle; // position du front, de 0 (bord gauche) à 1 (bord droit)
         k.p = borner(f / 1.06);

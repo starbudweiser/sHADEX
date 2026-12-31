@@ -53,7 +53,8 @@ func outilMCP(_ nom: String, _ description: String, _ proprietes: [String: Any] 
 }
 let outils = [
     outilMCP("shadex_list", "Liste les effets d'interface de sHADEX."),
-    outilMCP("shadex_get", "Fiche, paramètres, réglages en cours et code d'un effet.", ["id": chaine], ["id"]),
+    outilMCP("shadex_find", "Trouve les effets qui répondent à un besoin décrit en une phrase, du plus au moins utile (dans la langue de l'appli).", ["besoin": chaine], ["besoin"]),
+    outilMCP("shadex_get", "Fiche, paramètres, réglages en cours et code d'un effet (web, et SwiftUI quand il existe).", ["id": chaine], ["id"]),
     outilMCP("shadex_set", "Règle un effet (visible aussitôt dans la fenêtre).", ["id": chaine, "valeurs": ["type": "object"]], ["id", "valeurs"]),
     outilMCP("shadex_screenshot", "Capture de la fenêtre sHADEX, avec l'effet demandé à l'écran.", ["id": chaine]),
     outilMCP("shadex_apply", "Fait ajouter un effet dans une appli cible. L'utilisateur accepte ou refuse dans la fenêtre.", ["id": chaine, "appli": chaine, "but": chaine], ["id", "appli"]),
@@ -70,7 +71,7 @@ func servirMCP() {
         let p = j["params"] as? [String: Any] ?? [:]
         switch methode {
         case "initialize":
-            repondre(id, "result", ["protocolVersion": p["protocolVersion"] as? String ?? "2025-06-18", "capabilities": ["tools": [String: Any]()], "serverInfo": ["name": "shadex", "version": "1.0.1"]] as [String: Any])
+            repondre(id, "result", ["protocolVersion": p["protocolVersion"] as? String ?? "2025-06-18", "capabilities": ["tools": [String: Any]()], "serverInfo": ["name": "shadex", "version": Bundle(url: appli)?.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""]] as [String: Any])
         case "ping": repondre(id, "result", [String: Any]())
         case "tools/list": repondre(id, "result", ["tools": outils])
         case "tools/call":
@@ -94,6 +95,7 @@ var a = Array(CommandLine.arguments.dropFirst())
 let commande = a.isEmpty ? "help" : a.removeFirst()
 let aide = """
 shadex list                      les effets
+shadex find <besoin>             les effets qui y répondent
 shadex show <id>                 fiche, réglages, code
 shadex set <id> cle=valeur…      règle un effet
 shadex preview <id> [image.png]  capture de la scène
@@ -106,6 +108,7 @@ do {
     case "mcp": servirMCP()
     case "list": print(texte(try appeler("shadex_list", [:])))
     case "apps": print(texte(try appeler("shadex_apps", [:])))
+    case "find" where !a.isEmpty: print(texte(try appeler("shadex_find", ["besoin": a.joined(separator: " ")])))
     case "show" where a.count == 1: print(texte(try appeler("shadex_get", ["id": a[0]])))
     case "set" where a.count >= 2:
         var v: [String: Any] = [:]

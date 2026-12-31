@@ -24,6 +24,9 @@ const VUES = {
   "grain-mat": { html: `<div class="vg-moitie"><span data-mot="sans"></span></div><div class="vg-moitie" data-fx-surface><span data-mot="avec"></span></div>`, force: { force: 40, taille: 120 } },
 };
 
+/** le balisage de la scène d'un effet, pour l'export du code */
+export const sceneDe = (fx) => VUES[fx.id]?.html ?? fx.vue?.html ?? "";
+
 export function creerVignette(hote, fx, reglages, mots = MOTS, { grande = false } = {}) {
   // un effet récent porte son propre visuel (fx.vue) ; les premiers sont décrits ci-dessus
   const v = VUES[fx.id] ?? fx.vue;

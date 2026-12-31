@@ -124,7 +124,7 @@ export const effet = {
       st.setProperty("--fx-jauge-c", c);
       st.setProperty("--fx-jauge-a", (a * (clair ? 0.95 : 0.85)).toFixed(3));
       const n = Math.round(valeur * 100);
-      chiffre.textContent = `${n} %`;
+      if (chiffre) chiffre.textContent = `${n} %`;
       piste.setAttribute("aria-valuenow", String(n));
     };
 
@@ -197,7 +197,7 @@ export const effet = {
         theme.disconnect();
         cancelAnimationFrame(image);
         barreau.remove();
-        chiffre.textContent = "";
+        if (chiffre) chiffre.textContent = "";
         piste.removeAttribute("aria-valuenow");
         for (const e of eclaires) for (const k of ["ex", "ey"]) e.style.removeProperty(`--fx-jauge-${k}`);
         for (const k of ["x", "y", "r", "c", "a"]) racine.style.removeProperty(`--fx-jauge-${k}`);
