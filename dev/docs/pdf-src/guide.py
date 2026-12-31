@@ -1,6 +1,9 @@
 """sHADEX, document « Guide d'utilisation » (FR | EN)."""
 from socle_pdf import *
 
+# points numérotés de la capture principale, en % (à revoir si la fenêtre change)
+MARQUES = [(11, 38), (48, 47), (84, 16), (84, 33), (84, 62), (38, 96)]
+
 d = Doc("guide", ("Guide d'utilisation", "User guide"), "cover-guide.jpg")
 d.cover(("Essayer un effet, le régler, puis le reprendre dans votre propre projet.",
          "Try an effect, tune it, then bring it into your own project."))
@@ -14,7 +17,7 @@ d.opener("1", ("L'Atelier", "The Workshop"),
          "start.jpg", S1)
 
 d.add(title(S1, ("La fenêtre principale", "The main window")) +
-      shot_marked("atelier", [(11, 27), (48, 47), (84, 16), (84, 39), (84, 62), (38, 96)],
+      shot_marked("atelier", MARQUES,
           [("Les effets, rangés par thèmes repliables. Un clic sur un thème l'ouvre, un clic sur un effet le charge.",
             "The effects, sorted into folding themes. Click a theme to open it, click an effect to load it."),
            ("La scène : l'effet tourne en direct.", "The stage: the effect runs live."),
@@ -28,24 +31,32 @@ d.add(title(S1, ("La fenêtre principale", "The main window")) +
             "Ask the AI. Send opens the “Use in…” sheet with your sentence.")]),
       S1)
 
-d.add(title(S1, ("Les 62 effets", "The 62 effects")) +
+d.add(title(S1, ("Chercher par besoin", "Search by need")) +
+      shot("recherche", ("Décrivez le problème dans le champ de recherche (⌘F). Un nom d'effet marche aussi.",
+                         "Describe the problem in the search field (⌘F). An effect name works too.")) +
+      bullets([("L'étoile garde un effet dans vos favoris, affichés dès que vous cliquez dans le champ vide.",
+                "The star keeps an effect in your favorites, shown as soon as you click the empty field."),
+               ("Si rien ne convient, <b>Demander à l'IA</b> confie le besoin à votre agent.",
+                "If nothing fits, <b>Ask the AI</b> hands the need to your agent.")]),
+      S1)
+
+d.add(title(S1, ("Les 102 effets", "The 102 effects")) +
       table((["Thème", "Nombre", "Exemples"], ["Theme", "Count", "Examples"]),
-          [(["Flou", "4", "Flou derrière les panneaux, Mise au point"], ["Blur", "4", "Blur behind panels and three others"]),
-           (["Transition", "12", "Fondu en bruit doux, Cube de pages"], ["Transition", "12", "Soft noise dissolve, page cube"]),
-           (["Lumière", "6", "Aurore boréale, Lumière sous le curseur"], ["Light", "6", "Northern lights, Light under the cursor"]),
-           (["Relief 3D", "5", "Cartes en relief, Éventail de cartes"], ["3D relief", "5", "Tilting cards, card fan"]),
+          [(["Texte", "3", "Encre qui sèche, Texte entrouvert"], ["Text", "3", "Drying ink, Parted text"]),
+           (["Données", "6", "Chiffre et son histoire, Tri en profondeur"], ["Data", "6", "Number with its history, Depth sorting"]),
+           (["Flou", "5", "Mise au point, Buée de discrétion"], ["Blur", "5", "Pull focus, Privacy mist"]),
+           (["Transition", "14", "Cube de pages, Liste déroulante"], ["Transition", "14", "Page cube, Drop-down list"]),
+           (["Lumière", "15", "Lumière du voisin, Bords de défilement"], ["Light", "15", "Neighbour's light, Scroll edges"]),
+           (["Relief 3D", "8", "Lamelles réversibles, Éventail de cartes"], ["3D relief", "8", "Reversible slats, Card fan"]),
            (["Particules", "6", "Braise sur le bouton, cinq nuages de pixels"], ["Particles", "6", "Embers on the button, five pixel clouds"]),
-           (["Matière", "2", "Grain mat, Progression liquide"], ["Material", "2", "Matte grain, liquid progress"]),
-           (["Retour visuel", "13", "Encre de sélection, Maintenir pour confirmer"], ["Feedback", "13", "Selection ink, hold to confirm"]),
+           (["Matière", "3", "Grain mat, Progression liquide"], ["Material", "3", "Matte grain, Liquid progress"]),
+           (["Retour visuel", "18", "Sélection fusionnée, Maintenir pour confirmer"], ["Feedback", "18", "Fused selection, Hold to confirm"]),
            (["Photos", "10", "Lac vivant, Pluie fine"], ["Photos", "10", "Living lake, Light rain"]),
-           (["Laboratoire", "4", "Intention devinée, Densité vivante"], ["Lab", "4", "Ideas still being tried out"])]) +
-      bullets([("Les effets du Laboratoire sont des essais.", "Lab effects are experiments."),
-               ("En thème sable, un effet prévu pour le sombre seulement porte une lune.",
-                "In the sand theme, an effect made for dark only shows a moon."),
-               ("Pour le flou et la profondeur derrière les panneaux, un clic sur la scène ouvre ou ferme le panneau.",
-                "For blur and depth behind panels, click the stage to open or close the panel."),
-               ("Les cinq nuages de pixels ont un bouton image dans la scène, pour les construire à partir de votre image ou de votre icône.",
-                "The five pixel clouds have an image button on the stage, to build them from your own picture or icon.")]),
+           (["Laboratoire", "14", "Fil de l'agent, Densité vivante"], ["Lab", "14", "The agent's thread, Living density"])]) +
+      bullets([("Les effets du Laboratoire sont des essais. En thème sable, une lune signale un effet prévu pour le sombre seulement.",
+                "Lab effects are experiments. In the sand theme, a moon marks an effect made for dark only."),
+               ("Les cinq nuages de pixels ont un bouton image dans la scène, pour partir de votre image ou de votre icône.",
+                "The five pixel clouds have an image button on the stage, to start from your own picture or icon.")]),
       S1)
 
 # 2 -----------------------------------------------------------------------------------------------------------------------------
@@ -56,8 +67,8 @@ d.opener("2", ("Le Catalogue", "The Catalog"),
          "catalog.jpg", S2, right=True)
 
 d.add(title(S2, ("Parcourir", "Browse")) +
-      shot("catalogue", ("Survolez une vignette pour voir jouer l'effet, cliquez pour le régler. L'interrupteur Atelier / Catalogue est dans le bandeau.",
-                         "Hover a thumbnail to play the effect, click to adjust it. The Workshop / Catalog switch sits in the top bar.")),
+      shot("catalogue", ("Survolez une vignette pour voir jouer l'effet, cliquez pour le régler. Les quatre vues sont dans le bandeau.",
+                         "Hover a thumbnail to play the effect, click to adjust it. The four views sit in the top bar.")),
       S2)
 
 d.add(title(S2, ("La fiche", "The detail panel")) +
@@ -69,8 +80,36 @@ d.add(title(S2, ("La fiche", "The detail panel")) +
       S2)
 
 # 3 -----------------------------------------------------------------------------------------------------------------------------
+SO = ("Ordonnance et Signature", "Checkup and Signature")
+d.opener("3", ("Votre appli entière", "Your whole app"),
+         ("L'Ordonnance dit où un effet aiderait. La Signature accorde les effets entre eux.",
+          "Checkup shows where an effect would help. Signature tunes the effects to each other."),
+         "why.jpg", SO, right=True)
+
+d.add(title(SO, ("L'Ordonnance", "Checkup")) +
+      shot("ordonnance", ("Une ordonnance d'exemple : les numéros de l'écran renvoient à la liste.",
+                          "A sample checkup: the numbers on the screen match the list.")) +
+      steps([("Déposez une capture de votre appli. Choisissez aussi son projet si l'agent doit lire le code.",
+              "Drop a screenshot of your app. Also pick its project if the agent should read the code."),
+             ("<b>Analyser</b> : comptez une à deux minutes. L'agent ne modifie rien.",
+              "<b>Analyze</b>: allow one to two minutes. The agent changes nothing."),
+             ("Comparez <b>Avant</b> et <b>Après</b>, décochez ce que vous ne voulez pas, puis <b>Poser les effets cochés</b>.",
+              "Compare <b>Before</b> and <b>After</b>, uncheck what you do not want, then <b>Add the checked effects</b>.")]),
+      SO)
+
+d.add(title(SO, ("La Signature", "Signature")) +
+      shot("signature", ("Quatre curseurs, et six effets qui les suivent en direct.",
+                         "Four sliders, and six effects that follow them live.")) +
+      bullets([("Tempo, souplesse, chaleur, ampleur. Partez d'un des quatre modèles, puis enregistrez sous un nom.",
+                "Tempo, springiness, warmth, range. Start from one of the four presets, then save under a name."),
+               ("<b>Emporter</b> donne la signature en CSS, en SwiftUI ou en consigne pour une IA.",
+                "<b>Take it with you</b> gives the signature as CSS, SwiftUI or a prompt for an AI."),
+               ("Vos réglages de l'Atelier ne changent pas.", "Your Workshop settings do not change.")]),
+      SO)
+
+# 4 -----------------------------------------------------------------------------------------------------------------------------
 S3 = ("Photos", "Photos")
-d.opener("3", ("Vos photos", "Your photos"),
+d.opener("4", ("Vos photos", "Your photos"),
          ("Dix effets donnent vie à une image. Avec Ma photo…, vous les essayez sur la vôtre.",
           "Ten effects bring a picture to life. With My photo… you try them on your own."),
          "photo.jpg", S3)
@@ -86,9 +125,9 @@ d.add(title(S3, ("Ma photo", "My photo")) +
              ("Si la photo ne s'y prête pas, l'appli dit pourquoi.", "If the picture does not suit the effect, the app says why.")]),
       S3)
 
-# 4 -----------------------------------------------------------------------------------------------------------------------------
+# 5 -----------------------------------------------------------------------------------------------------------------------------
 S4 = ("Utiliser dans", "Use in")
-d.opener("4", ("Dans votre appli", "Into your app"),
+d.opener("5", ("Dans votre appli", "Into your app"),
          ("Confiez l'ajout à un agent. Il travaille sur une copie, et vous décidez.",
           "Hand the work to an agent. It works on a copy, and you decide."),
          "apply.jpg", S4, right=True)
@@ -113,22 +152,22 @@ d.add(title(S4, ("Accepter ou refuser", "Accept or reject")) +
                 "<b>Undo changes</b> restores them while that message is on screen, unless you edited one of the files. The originals stay in the app's annulations folder.")]),
       S4)
 
-# 5 -----------------------------------------------------------------------------------------------------------------------------
+# 6 -----------------------------------------------------------------------------------------------------------------------------
 S5 = ("Code et agents", "Code and agents")
-d.opener("5", ("Code et agents", "Code and agents"),
+d.opener("6", ("Code et agents", "Code and agents"),
          ("Exporter le code, ou laisser un agent piloter sHADEX.",
           "Export the code, or let an agent drive sHADEX."),
          "agents.jpg", S5)
 
 d.add(title(S5, ("Exporter le code", "Export the code")) +
-      shot("exporter", ("Deux formats : pour une IA (consignes et code) ou pour un éditeur (code seul).",
-                        "Two formats: for an AI (instructions and code) or for a code editor (code only).")) +
-      bullets([("Le module de l'effet, les modules partagés dont il a besoin et une page d'exemple.",
-                "The effect module, the shared modules it needs and an example page."),
-               ("Les images de démonstration ne suivent pas : remplacez « votre-image.jpg » par la vôtre.",
-                "The demo pictures are not included: replace “votre-image.jpg” with yours."),
-               ("La ligne SwiftUI / Metal est une piste, pas du code. Elle reste en français.",
-                "The SwiftUI / Metal line is a lead, not code. It is written in French.")]),
+      shot("exporter", ("SwiftUI, React, Web, ou un texte complet pour une IA. Vos réglages sont déjà dedans.",
+                        "SwiftUI, React, Web, or one full text for an AI. Your settings are already in it.")) +
+      bullets([("SwiftUI : 92 effets, pour macOS 15 et iOS 18 ou plus. Les dix effets photo n'existent qu'en version web.",
+                "SwiftUI: 92 effects, for macOS 15 and iOS 18 or later. The ten photo effects are web only."),
+               ("<b>Enregistrer…</b> écrit un fichier, ou un dossier neuf quand il y en a plusieurs.",
+                "<b>Save…</b> writes one file, or a new folder when there are several."),
+               ("Les images de démonstration ne sont pas incluses. Les commentaires du code sont en français.",
+                "The demo pictures are not included. The comments in the code are in French.")]),
       S5)
 
 d.add(title(S5, ("Ligne de commande et MCP", "Command line and MCP")) +
@@ -136,6 +175,7 @@ d.add(title(S5, ("Ligne de commande et MCP", "Command line and MCP")) +
            ["In Settings, <b>Install</b> puts the <b>shadex</b> command in ~/.local/bin. <b>Connect</b> wires up Claude Code or Codex over MCP; <b>Copy</b> gives the configuration for another agent."], tags=True) +
       table((["Commande", "Outil MCP", "Effet"], ["Command", "MCP tool", "What it does"]),
           [(["shadex list", "shadex_list", "Liste les effets"], ["shadex list", "shadex_list", "Lists the effects"]),
+           (["shadex find besoin", "shadex_find", "Trouve les effets utiles à un besoin"], ["shadex find need", "shadex_find", "Finds effects for a need"]),
            (["shadex show id", "shadex_get", "Fiche, réglages, code"], ["shadex show id", "shadex_get", "Details, settings, code"]),
            (["shadex set id clé=valeur", "shadex_set", "Règle un effet"], ["shadex set id key=value", "shadex_set", "Adjusts an effect"]),
            (["shadex preview id", "shadex_screenshot", "Capture de la fenêtre"], ["shadex preview id", "shadex_screenshot", "Captures the window"]),
@@ -145,9 +185,9 @@ d.add(title(S5, ("Ligne de commande et MCP", "Command line and MCP")) +
             "The app starts in the background if needed. It only listens on this Mac (127.0.0.1), with a new token at each launch. A request from an outside agent always waits for your approval.")),
       S5)
 
-# 6 -----------------------------------------------------------------------------------------------------------------------------
+# 7 -----------------------------------------------------------------------------------------------------------------------------
 S6 = ("Réglages", "Settings")
-d.opener("6", ("Réglages", "Settings"),
+d.opener("7", ("Réglages", "Settings"),
          ("Thème, langue, lisibilité, agents et mises à jour.", "Theme, language, legibility, agents and updates."),
          "settings.jpg", S6, right=True)
 
@@ -170,7 +210,7 @@ d.add(title(S6, ("Ce que vous pouvez changer", "What you can change")) +
                 "Animated photos and clouds pause when the window is inactive. The macOS reduced-motion setting is respected.")]),
       S6)
 
-d.chapter("7", ("Licence et soutien", "License and support"))
+d.chapter("8", ("Licence et soutien", "License and support"))
 d.add(title(("Licence et soutien", "License and support"), ("Libre et gratuit", "Free and open source")) +
       identity("sHADEX fait partie du DESKTOP MAC TOOLKIT.", "sHADEX is part of the DESKTOP MAC TOOLKIT.") +
       text(["Le code est publié sous <b>licence MIT</b>, sans garantie, sur <b>github.com/starbudweiser/sHADEX</b>. Les images de démonstration, générées avec FLUX et LTX, gardent les licences de ces modèles.",

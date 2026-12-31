@@ -1,6 +1,6 @@
 # sHADEX: user guide
 
-Version 1.0.1. macOS 15 or later, Apple silicon. DESKTOP MAC TOOLKIT.
+Version 1.1.0. macOS 15 or later, Apple silicon. DESKTOP MAC TOOLKIT.
 
 sHADEX lets you try interface effects, tune them and reuse them in your projects.
 

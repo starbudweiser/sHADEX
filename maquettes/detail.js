@@ -5,7 +5,7 @@ window.sxMaquette = {
   postMessage: async ({ cmd, args }) => {
     if (cmd === "pref") prefs[args.cle] = args.valeur;
     return cmd === "etat"
-      ? { prefs: { ...prefs }, version: "1.0.2", applis: [{ nom: "Appli A", dossier: "/a" }], agents: [{ id: "claude", nom: "Claude Code", trouve: true }, { id: "codex", nom: "Codex", trouve: false }] }
+      ? { prefs: { ...prefs }, version: "1.1.0", applis: [{ nom: "Appli A", dossier: "/a" }], agents: [{ id: "claude", nom: "Claude Code", trouve: true }, { id: "codex", nom: "Codex", trouve: false }] }
       : {};
   },
 };

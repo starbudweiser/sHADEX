@@ -1,6 +1,6 @@
 # sHADEX : guide d'utilisation
 
-Version 1.0.1. macOS 15 ou plus, Apple Silicon. DESKTOP MAC TOOLKIT.
+Version 1.1.0. macOS 15 ou plus, Apple Silicon. DESKTOP MAC TOOLKIT.
 
 sHADEX sert à essayer des effets d'interface, à les régler et à les reprendre dans vos projets.
 
