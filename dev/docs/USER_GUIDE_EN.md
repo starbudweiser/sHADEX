@@ -22,6 +22,8 @@ Buttons: Default, Replay, Use in…, Export code, plus My photo… for photo eff
 
 For blur and depth behind panels, click the stage to open or close the panel. The five pixel clouds have an image button on the stage, so you can start from your own picture or icon. In the sand theme, an effect made for dark only shows a moon.
 
+![Search by need](img/recherche-en.png)
+
 ## The Catalog
 
 ![Catalog](img/catalogue-en.png)
@@ -34,6 +36,8 @@ Drag the panel's top bar to change its height. You can pick how it enters (Depth
 
 ## The Checkup
 
+![Checkup](img/ordonnance-en.png)
+
 Drop a screenshot of your app, pick its project if you want the agent to read the code too, then click Analyze. It changes nothing. Allow one to two minutes.
 
 - On the left, a simplified copy of the screen where the suggested effects really run. "Before" and "After" switch between the two, and the numbers match the list.
@@ -45,6 +49,8 @@ Drop a screenshot of your app, pick its project if you want the agent to read th
 Without an agent, copy the prompt, give it to another AI with the screenshot and paste its answer. "See an example" shows a ready-made checkup.
 
 ## The Signature
+
+![Signature](img/signature-en.png)
 
 Four sliders (tempo, springiness, warmth, range) tune the effects of an app together. Six effects play in the middle so you can judge. Start from one of the four presets, adjust, then save under a name.
 

@@ -8,7 +8,8 @@ const { chromium } = createRequire("/opt/homebrew/lib/node_modules/")("playwrigh
 export const RACINE = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".html": "text/html", ".jpg": "image/jpeg", ".png": "image/png", ".mp4": "video/mp4", ".ttf": "font/ttf", ".swift": "text/plain", ".metal": "text/plain" };
 
-export async function ouvrir() {
+/** args : options de lancement de Chromium (langue des boutons natifs, par exemple) */
+export async function ouvrir(args = []) {
   const serveur = http.createServer(async (q, r) => {
     const chemin = join(RACINE, decodeURIComponent(new URL(q.url, "http://x").pathname));
     const d = chemin.startsWith(RACINE) ? await readFile(chemin).catch(() => null) : null;
@@ -16,13 +17,13 @@ export async function ouvrir() {
     r.writeHead(200, { "content-type": TYPES[extname(chemin)] ?? "application/octet-stream" }).end(d);
   });
   await new Promise((f) => serveur.listen(0, "127.0.0.1", f));
-  const nav = await chromium.launch();
+  const nav = await chromium.launch({ args });
   const base = `http://127.0.0.1:${serveur.address().port}`;
   return {
     base,
     /** prefs : préférences de départ ; l, h : taille ; agent : un agent est-il installé ? */
-    async page(prefs = {}, { l = 1280, h = 800, agent = true, reponse = {} } = {}) {
-      const p = await nav.newPage({ viewport: { width: l, height: h } });
+    async page(prefs = {}, { l = 1280, h = 800, agent = true, reponse = {}, echelle = 1 } = {}) {
+      const p = await nav.newPage({ viewport: { width: l, height: h }, deviceScaleFactor: echelle });
       p.erreurs = [];
       p.on("pageerror", (e) => p.erreurs.push(e.message));
       p.on("console", (m) => m.type() === "error" && p.erreurs.push(m.text()));

@@ -22,6 +22,8 @@ Boutons : Par défaut, Rejouer, Utiliser dans…, Exporter le code, et Ma photo�
 
 Pour le flou et la profondeur derrière les panneaux, un clic sur la scène ouvre ou ferme le panneau. Les cinq nuages de pixels ont un bouton image dans la scène, pour partir de votre image ou de votre icône. En thème sable, un effet prévu pour le sombre seulement porte une lune.
 
+![La recherche par besoin](img/recherche-fr.png)
+
 ## Le Catalogue
 
 ![Le Catalogue](img/catalogue-fr.png)
@@ -34,6 +36,8 @@ La barre du haut de la fiche se glisse pour changer sa hauteur. Vous pouvez choi
 
 ## L'Ordonnance
 
+![L'Ordonnance](img/ordonnance-fr.png)
+
 Déposez une capture de votre appli, choisissez son projet si vous voulez que l'agent lise aussi le code, puis cliquez sur Analyser. Il ne modifie rien. Comptez une à deux minutes.
 
 - À gauche, une reproduction simplifiée de l'écran, où les effets proposés tournent pour de vrai. « Avant » et « Après » basculent de l'un à l'autre, les numéros renvoient à la liste.
@@ -45,6 +49,8 @@ Déposez une capture de votre appli, choisissez son projet si vous voulez que l'
 Sans agent, copiez la consigne, donnez-la à une autre IA avec la capture et collez sa réponse. « Voir un exemple » montre une ordonnance toute faite.
 
 ## La Signature
+
+![La Signature](img/signature-fr.png)
 
 Quatre curseurs (tempo, souplesse, chaleur, ampleur) accordent les effets d'une appli entre eux. Six effets jouent au centre pour en juger. Partez d'un des quatre modèles, réglez, puis enregistrez sous un nom.
 
