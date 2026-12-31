@@ -23,6 +23,9 @@ if [ ! -f assets/AppIcon.icns ]; then
   iconutil -c icns "$I" -o assets/AppIcon.icns
 fi
 cp assets/AppIcon.icns "$R/"
+# Le catalogue garde le fond coloré quand macOS affiche les icônes en sombre (l'icns seul passe au noir).
+[ -f assets/compile/Assets.car ] || ./assets/make_car.sh
+cp assets/compile/Assets.car "$R/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BID" -c "Set :CFBundleDisplayName $NAME" -c "Set :CFBundleName $NAME" "$APP/Contents/Info.plist"
 SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"
