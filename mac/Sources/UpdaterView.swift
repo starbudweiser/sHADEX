@@ -13,7 +13,7 @@ final class UpdateWindowController: NSObject, NSWindowDelegate {
 
     func show(plan: UpdatePlan) {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 580), styleMask: [.titled, .closable],
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: UpdateView.Size.window, height: 580), styleMask: [.titled, .closable],
                              backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -74,6 +74,16 @@ struct UpdateView: View {
     let plan: UpdatePlan
     let close: () -> Void
 
+    /// Largeurs fixes : chaque libellé tient en entier dans les 4 langues et la rangée tient entre les marges, échec compris
+    /// (vérifié par testBoutonsDeLaFenetre, swift-tests).
+    enum Size {
+        static let window: CGFloat = 600
+        static let skip: CGFloat = 178
+        static let openPage: CGFloat = 244
+        static let later: CGFloat = 96
+        static let install: CGFloat = 184
+    }
+
     private var lang: String { engine.currentLang }
     private func t(_ key: String, _ args: CVarArg...) -> String {
         args.isEmpty ? Updater.text(key, lang: lang) : Updater.text(key, lang: lang, args[0], args.count > 1 ? args[1] : "", args.count > 2 ? args[2] : "")
@@ -105,21 +115,21 @@ struct UpdateView: View {
             statusArea
             HStack(spacing: Socle.M.space2) {
                 Button(t("skip")) { engine.skip(plan); close() }
-                    .buttonStyle(SocleButtonStyle(.tertiary)).frame(width: 170).disabled(working)
+                    .buttonStyle(SocleButtonStyle(.tertiary)).frame(width: Size.skip).disabled(working)
                 Spacer()
                 if case .failed = engine.state {
-                    Button(t("open_page")) { engine.openPage(); close() }.buttonStyle(SocleButtonStyle(.secondary)).frame(width: 200)
+                    Button(t("open_page")) { engine.openPage(); close() }.buttonStyle(SocleButtonStyle(.secondary)).frame(width: Size.openPage)
                 }
                 Button(failed ? t("close") : t("later")) { close() }
-                    .buttonStyle(SocleButtonStyle(.secondary)).frame(width: 110).disabled(working)
+                    .buttonStyle(SocleButtonStyle(.secondary)).frame(width: Size.later).disabled(working)
                 if !failed {
                     Button(t("install")) { engine.install(plan) }
-                        .buttonStyle(SocleButtonStyle(.primary)).frame(width: 190).disabled(working)
+                        .buttonStyle(SocleButtonStyle(.primary)).frame(width: Size.install).disabled(working)
                 }
             }
         }
         .padding(Socle.M.space6)
-        .frame(width: 540, height: 580)
+        .frame(width: Size.window, height: 580)
         .background(Socle.C.surface)
     }
 
