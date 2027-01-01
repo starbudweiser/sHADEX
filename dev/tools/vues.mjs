@@ -31,7 +31,7 @@ export async function ouvrir(args = []) {
         window.__appels = [];
         window.webkit = { messageHandlers: { shadex: { postMessage: async ({ cmd, args }) => {
           window.__appels.push({ cmd, args });
-          if (cmd === "etat") return { prefs: { theme: "dark", langue: "fr", grainUI: true, ...prefs }, version: "1.1.0", applis: [{ nom: "Appli A", dossier: "/a" }], agents: [{ id: "claude", nom: "Claude Code", trouve: agent }] };
+          if (cmd === "etat") return { prefs: { theme: "dark", langue: "fr", grainUI: true, ...prefs }, version: "1.1.1", applis: [{ nom: "Appli A", dossier: "/a" }], agents: [{ id: "claude", nom: "Claude Code", trouve: agent }] };
           return reponse[cmd] ?? {};
         } } } };
       }, { prefs, agent, reponse });
